@@ -34,3 +34,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## T3 — Money utilities
+
+`src/lib/money.ts` exports `parseMoneyToCents(text)`, `centsToText(cents)` and `formatMoney(cents)` (BRL). Values are safe integer cents. Parsing and formatting use digit strings, without fractional monetary arithmetic.
+
+Input uses Brazilian notation: `12`, `12,5`, `12,50`, `1.234,56`; surrounding whitespace and negative amounts are accepted. Currency symbols, decimal dots, malformed grouping, empty input and more than two decimal places are rejected. No implicit rounding. Negative zero is normalized. Unsafe amounts throw RangeError.
+
+Run `npm test` with Node.js 22.13+ (or Node.js 24 LTS). Tests use the built-in runner and TypeScript stripping; no additional dependencies. Existing dev/build/lint commands are unchanged.
