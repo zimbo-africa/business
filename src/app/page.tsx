@@ -6,7 +6,7 @@ import { usePrivy } from '@privy-io/react-auth';
 import AuthModal from '../components/AuthModal';
 
 export default function Home() {
-  const { ready, authenticated, logout } = usePrivy();
+  const { ready, authenticated } = usePrivy();
 
   const router = useRouter();
 

@@ -3,6 +3,8 @@ import { usePrivy } from '@privy-io/react-auth';
 
 export default function DashboardPage() {
   const { logout } = usePrivy();
+
+
   return (
       <main>
         <h1>Dashboard</h1>
