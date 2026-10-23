@@ -1,22 +1,68 @@
-import NextLink from "next/link";
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { usePrivy } from '@privy-io/react-auth';
+import AuthModal from '../components/AuthModal';
 
 export default function Home() {
+  const { ready, authenticated } = usePrivy();
+
+  const router = useRouter();
+
+  const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    if (!ready || !authenticated) {
+      return;
+    }
+
+    // Temporariamente, consideramos que o usuário
+    // ainda não possui um perfil no PDV.
+    const hasProfile = false;
+
+    if (hasProfile) {
+      router.replace('/pdv');
+    } else {
+      router.replace('/dashboard');
+    }
+
+  }, [ready, authenticated, router]);
+
+  if (!ready) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f8fafc]">
+        <p className="text-sm text-gray-500">Carregando...</p>
+      </main>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-zinc-50 p-8 text-center dark:bg-black">
-      <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">
-        Zimbo PDV
-      </h1>
-      <div className="flex gap-4">
-        <NextLink href="/login" className="button button--primary button--lg">
-          Entrar
-        </NextLink>
-        <NextLink
-          href="/register"
-          className="button button--outline button--lg"
-        >
-          Cadastrar
-        </NextLink>
+    <main className="flex min-h-screen items-center justify-center bg-[#f8fafc] px-6 text-gray-900">
+      <div className="w-full max-w-md space-y-6 text-center">
+        <h1 className="text-3xl font-bold">
+          Bem-vindo!
+        </h1>
+
+        <p className="text-gray-500">
+          Entre ou cadastre-se utilizando seu e-mail
+        </p>
+        
+          <button
+            type="button"
+            onClick={() =>  setAuthOpen(true)}
+            className="w-full rounded-lg bg-[#0806FF] px-5 py-3 font-medium text-white transition hover:bg-[#0000ad] cursor-pointer"
+          >
+            Entrar ou cadastrar-se
+          </button>
+        
       </div>
-    </div>
+  
+        <AuthModal
+          open={authOpen}
+          onClose={() => setAuthOpen(false)}
+        />
+
+    </main>
   );
 }
