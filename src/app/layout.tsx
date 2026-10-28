@@ -10,6 +10,10 @@ const inter = Inter({
   display: 'swap',
 });
 
+export const metadata: Metadata = {
+  title: 'Zimbo PDV',
+  description: 'Sistema de ponto de venda Zimbo',
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

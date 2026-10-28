@@ -24,7 +24,7 @@ export default function Home() {
     if (hasProfile) {
       router.replace('/pdv');
     } else {
-      router.replace('/dashboard');
+      router.replace('/onboarding/identity');
     }
 
   }, [ready, authenticated, router]);

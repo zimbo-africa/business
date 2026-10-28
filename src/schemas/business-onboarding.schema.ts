@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isValidCnpj } from '@/utils/cnpj';
+
 export const businessOnboardingSchema = z.object({
   // Passo 1: Identidade
   logoUrl: z.string().optional(),
@@ -11,7 +13,13 @@ export const businessOnboardingSchema = z.object({
 
   legalName: z.string().optional(),
 
-  cnpj: z.string().optional(),
+  cnpj: z
+  .string()
+  .optional()
+  .refine(
+    (value) => !value?.trim() || isValidCnpj(value),
+    'Informe um CNPJ válido.',
+  ),
 
   category: z.string().optional(),
 
