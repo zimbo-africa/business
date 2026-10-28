@@ -78,3 +78,28 @@ productStore.remove(product.id);
 O store não inclui telas nem assinatura reativa: após uma mutação, a interface
 pode chamar `list()` e atualizar seu estado. Os testes da T12 são executados por
 `npm test`.
+## T20 — Sale JSON
+
+`buildSale(input)` in `src/lib/sale.ts` builds a JSON-serializable draft using the checkout mockup's fields: `sale_id`, `currency`, `merchant`, `items`, `totals`, `payment`. The complete requirements schema was not included in this repository; this implementation follows the supplied mockup example.
+
+Pass the sale ID, uppercase three-letter currency code, merchant details and non-empty items with positive integer quantities and unit prices in cents. IDs are supplied by the caller, so the function is deterministic and has no I/O. `items_count` counts units, not distinct lines. Currency syntax is checked; currency availability and merchant document validity are external concerns.
+
+Line totals and aggregate totals are calculated using safe integer cents (T3). Optional item `total_cents` and `expected_totals` are checked and rejected if inconsistent. Empty carts, invalid values and arithmetic overflow throw errors; nothing is rounded or silently corrected. Only defined output fields are copied, with no shared input references. Payment always starts as `{ method: null, status: 'draft' }`. Discounts, taxes and currency conversion are not part of this mockup contract; total equals subtotal.
+
+```ts
+import { buildSale } from '@/lib/sale';
+
+const sale = buildSale({
+  sale_id: 'sale_example',
+  currency: 'BRL',
+  merchant: {
+    name: 'Padaria Estrela',
+    document: '12.345.678/0001-90',
+    address: { street: 'Rua das Flores', number: '120', city: 'São Paulo', state: 'SP' },
+  },
+  items: [{ name: 'Café', quantity: 2, unit_price_cents: 650 }],
+});
+// sale.totals: { items_count: 2, subtotal_cents: 1300, total_cents: 1300 }
+```
+
+Run `npm test` for money and sale tests (Node.js 22.13+). This utility performs structural and arithmetic checks, not authentication, stock verification, authoritative price validation, HTML sanitization or payment confirmation. The API must independently validate prices, inventory, merchant authorization and totals before charging. Render text safely in consuming interfaces.
