@@ -1,5 +1,6 @@
 import {
   businessOnboardingSchema,
+  addressSchema,
   businessOnboardingDraftSchema,
   emptyBusinessOnboarding,
   type BusinessOnboarding,
@@ -99,9 +100,9 @@ export function completeBusinessOnboarding(
     return false;
   }
 
-  // O cadastro é válido, mas ainda precisamos
-  // persistir ou enviar os dados definitivos.
-  return true;
+  if (!addressSchema.safeParse(result.data).success) return false;
+
+  return setStorageItem(`${STORAGE_PREFIX}:profile:${privyUserId}`, result.data);
 }
 
 export function clearBusinessOnboarding(
@@ -112,4 +113,11 @@ export function clearBusinessOnboarding(
   }
 
   return removeStorageItem(getStorageKey(privyUserId));
+}
+
+export function getCompletedBusinessProfile(privyUserId: string): BusinessOnboarding | null {
+  if (!privyUserId) return null;
+  const stored = getStorageItem<unknown>(`${STORAGE_PREFIX}:profile:${privyUserId}`, null);
+  const result = businessOnboardingSchema.safeParse(stored);
+  return result.success && addressSchema.safeParse(result.data).success ? result.data : null;
 }
