@@ -43,6 +43,41 @@ Input uses Brazilian notation: `12`, `12,5`, `12,50`, `1.234,56`; surrounding wh
 
 Run `npm test` with Node.js 22.13+ (or Node.js 24 LTS). Tests use the built-in runner and TypeScript stripping; no additional dependencies. Existing dev/build/lint commands are unchanged.
 
+## T12 — Schema e store de produtos
+
+O schema em `src/lib/products.ts` valida entradas em runtime. Um produto tem
+`id`, `name`, `priceCents` e `quantity`. O preço deve ser um inteiro seguro
+positivo em centavos (T3); a quantidade deve ser um inteiro seguro não negativo.
+Os nomes são normalizados com trim, espaços internos e Unicode NFC; a unicidade
+ignora maiúsculas/minúsculas.
+
+`src/lib/product-store.ts` exporta `productStore` com `list()`,
+`create(input)`, `update(id, input)` e `remove(id)`. Update recebe os três
+campos completos e preserva o ID. As mutações devem ser chamadas no navegador.
+A persistência usa a T4 com a chave `business:products:v1`. Falhas de gravação
+lançam erro e acionam o estado de aviso da T4. Dados JSON com schema inválido
+são rejeitados; JSON ilegível e armazenamento indisponível usam o fallback da T4.
+Os dados são locais ao navegador e compartilhados pelos usuários nessa origem.
+
+Exemplo para um handler de componente cliente:
+
+```ts
+import { productStore } from '@/lib/product-store';
+import { parseMoneyToCents } from '@/lib/money';
+
+const product = productStore.create({
+  name: 'Arroz',
+  priceCents: parseMoneyToCents('12,50'),
+  quantity: 0,
+});
+const products = productStore.list();
+productStore.update(product.id, { ...product, quantity: 5 });
+productStore.remove(product.id);
+```
+
+O store não inclui telas nem assinatura reativa: após uma mutação, a interface
+pode chamar `list()` e atualizar seu estado. Os testes da T12 são executados por
+`npm test`.
 ## T20 — Sale JSON
 
 `buildSale(input)` in `src/lib/sale.ts` builds a JSON-serializable draft using the checkout mockup's fields: `sale_id`, `currency`, `merchant`, `items`, `totals`, `payment`. The complete requirements schema was not included in this repository; this implementation follows the supplied mockup example.
