@@ -103,3 +103,18 @@ const sale = buildSale({
 ```
 
 Run `npm test` for money and sale tests (Node.js 22.13+). This utility performs structural and arithmetic checks, not authentication, stock verification, authoritative price validation, HTML sanitization or payment confirmation. The API must independently validate prices, inventory, merchant authorization and totals before charging. Render text safely in consuming interfaces.
+
+## T9 e T10 — Endereço, contato e conclusão do cadastro
+
+O fluxo mantém o passo de identidade existente e continua em `/onboarding/address` e `/onboarding/review`.
+
+- Endereço: CEP/código postal, país, rua, número (aceita s/n), complemento opcional, bairro, cidade e estado/província.
+- Brasil: máscara de CEP com oito dígitos e validação de UF. Outros países mantêm código postal e estado livres.
+- Telefone: formato internacional com `+` e código do país. Para Brasil, aceita telefone fixo ou celular com DDD e aplica máscara. Para outros países, valida a estrutura internacional de 8 a 15 dígitos; não verifica se o número existe.
+- E-mail opcional, validado quando preenchido. Os erros aparecem após sair do campo; Continuar fica desabilitado enquanto houver campos inválidos.
+- O rascunho é salvo a cada edição pelo armazenamento existente, separado pelo ID do usuário Privy. Falhas de armazenamento são apresentadas na tela.
+- Revisão: mostra identidade, endereço e contato, permite corrigir qualquer etapa e valida novamente antes de concluir. O perfil definitivo é salvo em `zimbo:business-onboarding:profile:<userId>`; o rascunho é preservado para permitir correções.
+- Somente após salvar com sucesso há redirecionamento para `/pdv`. A página inicial reconhece o perfil salvo nos acessos seguintes.
+- Persistência local neste navegador, conforme o escopo do protótipo; não há envio para servidor nem consulta automática de CEP.
+
+Execute `npm test` para os testes de máscaras, validação e armazenamento (Node 22.13+). Os testes cobrem também separação entre usuários, preservação do rascunho, confirmação explícita do perfil e falha ao gravar.

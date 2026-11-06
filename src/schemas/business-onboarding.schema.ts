@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { isValidCnpj } from '@/utils/cnpj';
+import { BRAZIL_STATES, isBrazil, isValidPhone } from '@/utils/contact';
 
 export const businessOnboardingSchema = z.object({
   // Passo 1: Identidade
@@ -65,11 +66,13 @@ export const businessOnboardingSchema = z.object({
 
   phone: z
     .string()
-    .min(1, 'O telefone é obrigatório'),
+    .trim()
+    .min(1, 'O telefone é obrigatório')
+    .refine(isValidPhone, 'Informe um telefone válido com código do país, como +55 31 99999-0000.'),
 
   contactEmail: z.union([
     z.literal(''),
-    z.string().email('E-mail inválido'),
+    z.string().trim().email('E-mail inválido'),
   ]).optional(),
 });
 
@@ -92,6 +95,7 @@ export const businessOnboardingDraftSchema =
       city: z.string().optional(),
       state: z.string().optional(),
       phone: z.string().optional(),
+      contactEmail: z.string().optional(),
     });
 
 export const emptyBusinessOnboarding = {
@@ -112,3 +116,21 @@ export const emptyBusinessOnboarding = {
   phone: '',
   contactEmail: '',
 } satisfies BusinessOnboarding;
+
+export const addressSchema = businessOnboardingSchema.pick({
+  zipCode: true, country: true, street: true, number: true, complement: true,
+  neighborhood: true, city: true, state: true, phone: true, contactEmail: true,
+}).superRefine((data, context) => {
+  if (isBrazil(data.country)) {
+    if (!/^\d{5}-?\d{3}$/.test(data.zipCode.trim())) {
+      context.addIssue({ code: 'custom', path: ['zipCode'], message: 'Informe um CEP com 8 dígitos.' });
+    }
+    if (!BRAZIL_STATES.includes(data.state.trim().toUpperCase())) {
+      context.addIssue({ code: 'custom', path: ['state'], message: 'Informe uma UF válida, como MG.' });
+    }
+  }
+});
+
+export const identitySchema = businessOnboardingSchema.pick({
+  logoUrl: true, businessName: true, legalName: true, cnpj: true, category: true, currency: true,
+});

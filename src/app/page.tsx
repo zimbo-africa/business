@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePrivy } from '@privy-io/react-auth';
+import { getCompletedBusinessProfile } from '@/store/business-onboarding.store';
 import AuthModal from '../components/AuthModal';
 
 export default function Home() {
-  const { ready, authenticated } = usePrivy();
+  const { ready, authenticated, user } = usePrivy();
 
   const router = useRouter();
 
@@ -17,9 +18,7 @@ export default function Home() {
       return;
     }
 
-    // Temporariamente, consideramos que o usuário
-    // ainda não possui um perfil no PDV.
-    const hasProfile = false;
+    const hasProfile = user?.id ? !!getCompletedBusinessProfile(user.id) : false;
 
     if (hasProfile) {
       router.replace('/pdv');
@@ -27,7 +26,7 @@ export default function Home() {
       router.replace('/onboarding/identity');
     }
 
-  }, [ready, authenticated, router]);
+  }, [ready, authenticated, router, user?.id]);
 
   if (!ready) {
     return (
