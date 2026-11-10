@@ -7,6 +7,8 @@ import { ProductsTable } from '@/components/products/products-table';
 
 import { useProducts } from '@/hooks/use-products';
 
+import { SeedProductsButton } from '@/components/dev/seed-products-button';
+
 import {
   type SortField,
   type SortDirection,
@@ -54,6 +56,8 @@ export default function ProductsPage() {
         search={search}
         onSearchChange={setSearch}
       />
+
+      <SeedProductsButton />
 
       <ProductsTable
         products={filteredProducts}
