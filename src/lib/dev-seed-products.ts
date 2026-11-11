@@ -1,5 +1,4 @@
 import { productStore } from '@/lib/product-store';
-import { productNameKey } from '@/lib/products';
 
 const exampleProducts = [
   {
@@ -19,24 +18,16 @@ const exampleProducts = [
   },
 ];
 
-export function seedExampleProducts() {
+export function seedExampleProducts(): boolean {
   const existingProducts = productStore.list();
 
-  const existingNames = new Set(
-    existingProducts.map(product => productNameKey(product.name))
-  );
-
-  let added = 0;
+  if (existingProducts.length > 0) {
+    return false;
+  }
 
   exampleProducts.forEach(product => {
-    const key = productNameKey(product.name);
-
-    if (!existingNames.has(key)) {
-      productStore.create(product);
-      existingNames.add(key);
-      added++;
-    }
+    productStore.create(product);
   });
 
-  return added;
+  return true;
 }
