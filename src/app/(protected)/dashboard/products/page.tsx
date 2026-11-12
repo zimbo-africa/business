@@ -1,11 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ProductsHeader } from '@/components/products/products-header';
 import { ProductsTable } from '@/components/products/products-table';
 
 import { useProducts } from '@/hooks/use-products';
+
+import { seedExampleProducts } from '@/lib/dev-seed-products';
+
+
 
 import {
   type SortField,
@@ -13,7 +17,8 @@ import {
 } from '@/lib/product-sort';
 
 export default function ProductsPage() {
-  const { products } = useProducts();
+
+  const { products, refreshProducts } = useProducts();
 
   const [search, setSearch] = useState('');
 
@@ -34,6 +39,20 @@ export default function ProductsPage() {
         .includes(normalizedSearch)
     );
   }, [products, search]);
+
+
+  useEffect(() => {
+  if (process.env.NODE_ENV !== 'development') {
+    return;
+  }
+
+  const wasSeeded = seedExampleProducts();
+
+  if (wasSeeded) {
+    refreshProducts();
+  }
+}, [refreshProducts]);
+
 
   function handleSort(field: SortField) {
     if (sortField === field) {
