@@ -1,5 +1,5 @@
 ﻿import { getStorageItem, setStorageItem } from './storage';
-import { parseProductInput, parseProducts, productNameKey } from './products';
+import { hasDuplicateProductName, parseProductInput, parseProducts } from './products';
 import type { Product, ProductInput } from './products';
 
 export const PRODUCTS_STORAGE_KEY = 'business:products:v1';
@@ -26,9 +26,7 @@ export function createProductStore() {
   }
 
   function assertUnique(products: Product[], name: string, exceptId?: string): void {
-    if (products.some(product =>
-      product.id !== exceptId && productNameKey(product.name) === productNameKey(name)
-    )) {
+    if (hasDuplicateProductName(products, name, exceptId)) {
       throw new TypeError('Já existe um produto com esse nome.');
     }
   }

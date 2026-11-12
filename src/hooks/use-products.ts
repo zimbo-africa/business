@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { productStore } from '@/lib/product-store';
-import type { Product } from '@/lib/products';
+import type { Product, ProductInput } from '@/lib/products';
 
 // Gerenciamento das atualizações dos produtos
 let cachedProducts: Product[] | null = null;
@@ -24,8 +24,10 @@ function getSnapshot(): Product[] {
   return cachedProducts;
 }
 
+const serverSnapshot: Product[] = [];
+
 function getServerSnapshot(): Product[] {
-  return [];
+  return serverSnapshot;
 }
 
 function notifyProductsChanged() {
@@ -55,8 +57,15 @@ export function useProducts() {
     }
   }
 
+  function saveProduct(input: ProductInput, id?: string) {
+    const product = id === undefined ? productStore.create(input) : productStore.update(id, input);
+    notifyProductsChanged();
+    return product;
+  }
+
   return {
     products,
+    saveProduct,
     removeProduct,
     refreshProducts: notifyProductsChanged,
   };

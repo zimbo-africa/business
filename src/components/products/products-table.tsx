@@ -1,3 +1,5 @@
+import { Button } from '@heroui/react';
+
 import type { Product } from '@/lib/products';
 import { formatMoney } from '@/lib/money';
 
@@ -15,6 +17,8 @@ type ProductsTableProps = {
   sortField: SortField;
   sortDirection: SortDirection;
   onSort: (field: SortField) => void;
+  onEdit: (product: Product) => void;
+  onDelete: (product: Product) => void;
 };
 
 export function ProductsTable({
@@ -23,6 +27,8 @@ export function ProductsTable({
   sortField,
   sortDirection,
   onSort,
+  onEdit,
+  onDelete,
 }: ProductsTableProps) {
   const sortedProducts = sortProducts(
     products,
@@ -80,6 +86,8 @@ export function ProductsTable({
               Status
             </th>
 
+            <th scope="col" className="px-6 py-4">Ações</th>
+
           </tr>
         </thead>
 
@@ -110,12 +118,20 @@ export function ProductsTable({
                   />
                 </td>
 
+                <td className="px-6 py-4">
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="secondary" aria-label={`Editar ${product.name}`}
+                      onPress={() => onEdit(product)}>Editar</Button>
+                    <Button size="sm" variant="danger" aria-label={`Excluir ${product.name}`}
+                      onPress={() => onDelete(product)}>Excluir</Button>
+                  </div>
+                </td>
               </tr>
             ))
           ) : (
             <tr>
               <td
-                colSpan={4}
+                colSpan={5}
                 className="px-6 py-12 text-center text-sm text-gray-500"
               >
                 {search

@@ -16,7 +16,11 @@ const { parseProductInput, parseProducts } = await import(schemaUrl);
 const { createProductStore, PRODUCTS_STORAGE_KEY } = await import(
   moduleUrl('../src/lib/product-store.ts', { './products': schemaUrl, './storage': storageUrl })
 );
-const { parseMoneyToCents } = await import(moduleUrl('../src/lib/money.ts'));
+const moneyUrl = moduleUrl('../src/lib/money.ts');
+const { parseMoneyToCents } = await import(moneyUrl);
+const { validateProductFields } = await import(
+  moduleUrl('../src/lib/product-form.ts', { './products': schemaUrl, './money': moneyUrl })
+);
 
 const valid = { name: 'Arroz', priceCents: parseMoneyToCents('12,50'), quantity: 0 };
 
@@ -89,3 +93,26 @@ test('unavailable storage fails writes without reporting success; SSR reads are 
   }
 });
 
+test('product form reports duplicate name, malformed price and invalid quantity together', () => {
+  const products = [{ id: 'one', ...valid, name: 'Arroz branco' }];
+  const result = validateProductFields({ name: ' ARROZ   BRANCO ', price: '12,999', quantity: '1.5' }, products);
+  assert.equal(result.input, undefined);
+  assert.deepEqual(Object.keys(result.errors).sort(), ['name', 'price', 'quantity']);
+});
+
+test('product form allows keeping the current name and saving zero stock with exact cents', () => {
+  const products = [{ id: 'one', ...valid }];
+  assert.deepEqual(
+    validateProductFields({ name: ' Arroz ', price: '1.234,56', quantity: '0' }, products, 'one'),
+    { errors: {}, input: { name: 'Arroz', priceCents: 123456, quantity: 0 } },
+  );
+});
+
+test('product form rejects empty, negative and unsafe numeric inputs', () => {
+  for (const price of ['', '0', '-1,00', '90071992547409,92']) {
+    assert.ok(validateProductFields({ name: 'Arroz', price, quantity: '0' }, []).errors.price);
+  }
+  for (const quantity of ['', '-1', '1e2', '9007199254740992']) {
+    assert.ok(validateProductFields({ name: 'Arroz', price: '12,50', quantity }, []).errors.quantity);
+  }
+});
