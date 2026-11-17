@@ -1,9 +1,12 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertDialog, Button } from '@heroui/react';
 
 import { ProductForm } from '@/components/products/product-form';
+import { seedExampleProducts } from '@/lib/dev-seed-products';
+import { PRODUCTS_STORAGE_KEY } from '@/lib/product-store';
+import { getStorageItem, isStorageAvailable } from '@/lib/storage';
 import type { Product } from '@/lib/products';
 
 import { ProductsHeader } from '@/components/products/products-header';
@@ -17,12 +20,21 @@ import {
 } from '@/lib/product-sort';
 
 export default function ProductsPage() {
-  const { products, saveProduct, removeProduct } = useProducts();
+  const { products, saveProduct, removeProduct, refreshProducts } = useProducts();
   const [editor, setEditor] = useState<Product | 'new' | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Product | null>(null);
   const [deleteError, setDeleteError] = useState(false);
   const [notice, setNotice] = useState('');
   const actions = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'development') return;
+
+    // A saved empty catalog means the user removed every product.
+    const savedProducts = getStorageItem<unknown>(PRODUCTS_STORAGE_KEY, null);
+    if (savedProducts !== null || !isStorageAvailable()) return;
+    if (seedExampleProducts()) refreshProducts();
+  }, [refreshProducts]);
 
   function closeEditor() {
     setEditor(null);
