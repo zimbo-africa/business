@@ -9,6 +9,9 @@ import { useCart } from "@/hooks/use-cart";
 import { cartStore } from "@/lib/cart-store";
 import { formatMoney as money } from "@/lib/money";
 
+import { useRouter } from 'next/navigation';
+
+
 const navigation = [
   { label: "PDV", href: "/dashboard/pos", icon: ShoppingBag },
   { label: "Produtos", href: "/dashboard/products", icon: Package },
@@ -17,6 +20,7 @@ const navigation = [
 ];
 
 export default function PosPage() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const { products, items, totalCents: total, error } = useCart();
   const [notice, setNotice] = useState("");
@@ -89,7 +93,7 @@ export default function PosPage() {
             <div className="pos-cart-items">{items.map(({ product, quantity, subtotalCents }) => <article className="pos-cart-item" key={product.id}><div className="pos-item-heading"><div><h3>{product.name}</h3><p>{money(product.priceCents)} cada</p></div><strong>{money(subtotalCents)}</strong></div><div className="pos-item-actions"><div className="pos-stepper" role="group" aria-label={`Quantidade de ${product.name}`}><Button isIconOnly isDisabled={quantity <= 1} aria-label={`Diminuir ${product.name}`} onPress={() => changeQuantity(product.id, -1)}>−</Button><output aria-live="polite">{quantity}</output><Button isIconOnly isDisabled={quantity >= product.quantity} aria-label={`Aumentar ${product.name}`} onPress={() => changeQuantity(product.id, 1)}>+</Button></div><Button className="pos-remove" onPress={() => remove(product.id)}>Remover</Button></div></article>)}{items.length === 0 && <div className="pos-empty-cart"><Square size={28} /><p>Seu carrinho está vazio.</p><span>Adicione um produto para começar.</span></div>}</div>
             {(notice || error) && <p className="pos-notice" role="alert">{notice || error}</p>}
             {checkout && <div className="pos-checkout-message" role="status"><strong>Resumo da venda: {money(total)}</strong><p>Checkout demonstrativo. A integração com pagamentos ainda não está disponível.</p><Button onPress={() => setCheckout(false)}>Voltar à venda</Button></div>}
-            <div className="pos-cart-footer"><div className="pos-total"><span>Total</span><strong aria-live="polite">{money(total)}</strong></div><Button className="pos-checkout" isDisabled={!items.length} onPress={startCheckout}>Ir para o checkout</Button><Button className="pos-clear" isDisabled={!items.length} onPress={() => perform(() => cartStore.clear())}>Limpar carrinho</Button></div>
+            <div className="pos-cart-footer"><div className="pos-total"><span>Total</span><strong aria-live="polite">{money(total)}</strong></div><Button className="pos-checkout" isDisabled={!items.length} onPress={() =>router.push('/dashboard/checkout')}>Ir para o checkout</Button><Button className="pos-clear" isDisabled={!items.length} onPress={() => perform(() => cartStore.clear())}>Limpar carrinho</Button></div>
           </section>
         </div>
       </main>
