@@ -15,6 +15,13 @@ export function productNameKey(name: string): string {
   return normalizeProductName(name).toLocaleLowerCase('pt-BR');
 }
 
+export function hasDuplicateProductName(
+  products: readonly Product[], name: string, exceptId?: string,
+): boolean {
+  const key = productNameKey(name);
+  return products.some(product => product.id !== exceptId && productNameKey(product.name) === key);
+}
+
 /** Validate untrusted input, including data restored from localStorage. */
 export function parseProductInput(value: unknown): ProductInput {
   if (!value || typeof value !== 'object') {
