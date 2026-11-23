@@ -130,7 +130,7 @@ export default function ProductsPage() {
                 <AlertDialog.Heading>Excluir produto?</AlertDialog.Heading>
               </AlertDialog.Header>
               <AlertDialog.Body>
-                <p id="delete-product-description">
+                <p id="delete-product-description" className="text-[#34345A]">
                   O produto “{pendingDelete?.name}” será removido do catálogo.
                 </p>
                 {deleteError && (
