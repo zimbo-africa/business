@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { usePrivy } from '@privy-io/react-auth';
 
 import { useCart } from '@/hooks/use-cart';
@@ -54,14 +55,24 @@ export default function CheckoutPage() {
       <div className="mx-auto max-w-6xl">
 
         {/* Cabeçalho */}
-        <header className="mb-4">
-          <h1 className="text-2xl font-bold text-[#101033]">
-            Checkout
-          </h1>
+        <header className="mb-4 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-[#101033]">
+              Checkout
+            </h1>
 
-          <p className="text-sm text-[#8585A5]">
-            Confira a compra antes de finalizar.
-          </p>
+            <p className="text-sm text-[#8585A5]">
+              Confira a compra antes de finalizar.
+            </p>
+          </div>
+
+          {/* Botão voltar ao carrinho */}
+          <Link
+            href="/dashboard/pos"
+            className="rounded-xl border border-[#DEDEF0] bg-white px-4 py-3 text-sm font-semibold text-[#1800FF] transition hover:bg-[#F8F8FF]"
+          >
+            Voltar ao carrinho
+          </Link>
         </header>
 
         {/* Conteúdo principal */}
@@ -123,19 +134,16 @@ export default function CheckoutPage() {
 
               <div className="flex justify-between text-[#555575]">
                 <span>Itens</span>
-
                 <span>{totalItems}</span>
               </div>
 
               <div className="flex justify-between text-[#555575]">
                 <span>Subtotal</span>
-
                 <span>{formatCurrency(totalCents)}</span>
               </div>
 
               <div className="flex justify-between text-[#555575]">
                 <span>Desconto</span>
-
                 <span>{formatCurrency(0)}</span>
               </div>
 
@@ -153,65 +161,86 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-          {/* Informações do negócio */}
-          <section className="rounded-2xl border border-[#DEDEF0] bg-white p-4">
+          {/* Coluna do negócio e botões */}
+          <div className="space-y-3">
 
-            <p className="mb-3 text-xs text-[#8585A5]">
-              Negócio
-            </p>
+            {/* Informações do negócio */}
+            <section className="rounded-2xl border border-[#DEDEF0] bg-white p-4">
 
-            {!ready ? (
-              <p className="text-sm text-[#8585A5]">
-                Carregando dados do negócio...
+              <p className="mb-3 text-xs text-[#8585A5]">
+                Negócio
               </p>
-            ) : !authenticated ? (
-              <p className="text-sm text-[#8585A5]">
-                Usuário não autenticado.
-              </p>
-            ) : business ? (
-              <div className="flex items-center gap-3">
 
-                {/* Identificação do negócio */}
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFE58A] font-bold text-[#713F12]">
-                  {business.businessName
-                    .slice(0, 2)
-                    .toUpperCase()}
-                </div>
+              {!ready ? (
+                <p className="text-sm text-[#8585A5]">
+                  Carregando dados do negócio...
+                </p>
+              ) : !authenticated ? (
+                <p className="text-sm text-[#8585A5]">
+                  Usuário não autenticado.
+                </p>
+              ) : business ? (
+                <div className="flex items-center gap-3">
 
-                {/* Nome e endereço */}
-                <div className="min-w-0">
+                  {/* Identificação do negócio */}
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFE58A] font-bold text-[#713F12]">
+                    {business.businessName
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </div>
 
-                  <h2 className="text-sm font-bold text-[#101033]">
-                    {business.businessName}
-                  </h2>
+                  {/* Nome e endereço */}
+                  <div className="min-w-0">
 
-                  {address && (
+                    <h2 className="text-sm font-bold text-[#101033]">
+                      {business.businessName}
+                    </h2>
+
+                    {address && (
+                      <p className="text-xs text-[#8585A5]">
+                        {address}
+                      </p>
+                    )}
+
+                    {business.neighborhood && (
+                      <p className="text-xs text-[#8585A5]">
+                        {business.neighborhood}
+                      </p>
+                    )}
+
                     <p className="text-xs text-[#8585A5]">
-                      {address}
+                      {[location, business.zipCode]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </p>
-                  )}
 
-                  {business.neighborhood && (
-                    <p className="text-xs text-[#8585A5]">
-                      {business.neighborhood}
-                    </p>
-                  )}
-
-                  <p className="text-xs text-[#8585A5]">
-                    {[location, business.zipCode]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <p className="text-sm text-gray-500">
-                Dados do negócio não encontrados.
-              </p>
-            )}
+              ) : (
+                <p className="text-sm text-gray-500">
+                  Dados do negócio não encontrados.
+                </p>
+              )}
 
-          </section>
+            </section>
+
+            {/* Botão finalizar compra - apenas visual */}
+            <button
+              type="button"
+              className="w-full rounded-xl bg-[#1800FF] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#1200CC]"
+            >
+              Finalizar compra
+            </button>
+
+            {/* Botão visualizar JSON - apenas visual */}
+            <button
+              type="button"
+              className="w-full rounded-xl border border-[#DEDEF0] bg-white px-5 py-3 text-sm font-bold text-[#1800FF] transition hover:bg-[#F8F8FF]"
+            >
+              Ver JSON da venda
+            </button>
+
+          </div>
 
         </div>
       </div>
