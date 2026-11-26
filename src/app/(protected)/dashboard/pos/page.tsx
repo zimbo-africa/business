@@ -52,6 +52,12 @@ export default function PosPage() {
     }
   }
 
+  function clearCart() {
+    if (window.confirm("Limpar o carrinho? Todos os itens serão removidos.")) {
+      perform(() => cartStore.clear());
+    }
+  }
+
   function remove(id: string) {
     perform(() => cartStore.remove(id));
   }
@@ -86,10 +92,34 @@ export default function PosPage() {
             {products.length > 0 && filtered.length === 0 && <p className="pos-empty">Nenhum produto encontrado para “{query}”.</p>}
           </section>
           <section className="pos-cart" aria-label="Carrinho de compras"><div className="pos-cart-title"><h2>Carrinho</h2><span>{items.length} {items.length === 1 ? "item" : "itens"}</span></div>
-            <div className="pos-cart-items">{items.map(({ product, quantity, subtotalCents }) => <article className="pos-cart-item" key={product.id}><div className="pos-item-heading"><div><h3>{product.name}</h3><p>{money(product.priceCents)} cada</p></div><strong>{money(subtotalCents)}</strong></div><div className="pos-item-actions"><div className="pos-stepper" role="group" aria-label={`Quantidade de ${product.name}`}><Button isIconOnly isDisabled={quantity <= 1} aria-label={`Diminuir ${product.name}`} onPress={() => changeQuantity(product.id, -1)}>−</Button><output aria-live="polite">{quantity}</output><Button isIconOnly isDisabled={quantity >= product.quantity} aria-label={`Aumentar ${product.name}`} onPress={() => changeQuantity(product.id, 1)}>+</Button></div><Button className="pos-remove" onPress={() => remove(product.id)}>Remover</Button></div></article>)}{items.length === 0 && <div className="pos-empty-cart"><Square size={28} /><p>Seu carrinho está vazio.</p><span>Adicione um produto para começar.</span></div>}</div>
+            <div className="pos-cart-items">
+              {items.map(({ product, quantity, subtotalCents }) => {
+                const atStockLimit = quantity >= product.quantity;
+                return (
+                  <article className="pos-cart-item" key={product.id}>
+                    <div className="pos-item-heading">
+                      <div><h3>{product.name}</h3><p>{money(product.priceCents)} cada</p></div>
+                      <strong>{money(subtotalCents)}</strong>
+                    </div>
+                    <div className="pos-item-actions">
+                      <div className="pos-stepper" role="group" aria-label={`Quantidade de ${product.name}`}>
+                        <Button isIconOnly isDisabled={quantity <= 1} aria-label={`Diminuir ${product.name}`} onPress={() => changeQuantity(product.id, -1)}>−</Button>
+                        <output aria-live="polite">{quantity}</output>
+                        <Button isIconOnly isDisabled={atStockLimit} aria-label={`Aumentar ${product.name}`} onPress={() => changeQuantity(product.id, 1)}>+</Button>
+                      </div>
+                      <Button className="pos-remove" onPress={() => remove(product.id)}>Remover</Button>
+                    </div>
+                    <div aria-live="polite">
+                      {atStockLimit && <p className="pos-stock-badge">Limite de estoque atingido</p>}
+                    </div>
+                  </article>
+                );
+              })}
+              {items.length === 0 && <div className="pos-empty-cart"><Square size={28} /><p>Seu carrinho está vazio.</p><span>Adicione um produto para começar.</span></div>}
+            </div>
             {(notice || error) && <p className="pos-notice" role="alert">{notice || error}</p>}
             {checkout && <div className="pos-checkout-message" role="status"><strong>Resumo da venda: {money(total)}</strong><p>Checkout demonstrativo. A integração com pagamentos ainda não está disponível.</p><Button onPress={() => setCheckout(false)}>Voltar à venda</Button></div>}
-            <div className="pos-cart-footer"><div className="pos-total"><span>Total</span><strong aria-live="polite">{money(total)}</strong></div><Button className="pos-checkout" isDisabled={!items.length} onPress={startCheckout}>Ir para o checkout</Button><Button className="pos-clear" isDisabled={!items.length} onPress={() => perform(() => cartStore.clear())}>Limpar carrinho</Button></div>
+            <div className="pos-cart-footer"><div className="pos-total"><span>Total</span><strong aria-live="polite">{money(total)}</strong></div><Button className="pos-checkout" isDisabled={!items.length} onPress={startCheckout}>Ir para o checkout</Button><Button className="pos-clear" isDisabled={!items.length} onPress={clearCart}>Limpar carrinho</Button></div>
           </section>
         </div>
       </main>
