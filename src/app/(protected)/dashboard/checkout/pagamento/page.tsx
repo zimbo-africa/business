@@ -4,6 +4,8 @@ import { usePrivy } from '@privy-io/react-auth';
 import { useRouter } from 'next/navigation';
 import { readCheckout, type CheckoutSession } from '@/lib/checkout';
 import type { Payment } from '@/types/payment';
+import { findPendingSale } from '@/lib/pending-sale';
+import { PendingSaleNotice } from '@/components/checkout/pending-sale-notice';
 
 const methods = [['Z','Zimbo'],['CC','Cartão de crédito'],['PX','PIX'],['DB','Débito'],['$','Dinheiro']];
 export default function PaymentMethodPage() {
@@ -16,6 +18,7 @@ export default function PaymentMethodPage() {
   const [error,setError] = useState('');
   const [pending,setPending] = useState(false);
   const busy = useRef(false);
+  const [previous,setPrevious] = useState<Payment|null>(null);
   useEffect(() => {
     if (!ready || !authenticated || !user?.id) return;
     try { setSession(readCheckout(user.id)); } catch { setError('Não foi possível recuperar a venda.'); }
@@ -27,7 +30,11 @@ export default function PaymentMethodPage() {
     try {
       const sale = session.sale;
       const key = `business:payment:v1:${user.id}:${sale.sale_id}`;
-      let id = window.sessionStorage.getItem(key);
+      const active = await findPendingSale(window.sessionStorage, user.id);
+      if (active && active.id !== window.sessionStorage.getItem(key)) {
+        setPrevious(active); busy.current=false; setPending(false); return;
+      }
+      let id = active?.id;
       if (!id) {
         const response = await fetch('/api/payments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:sale.totals.total_cents,currency:sale.currency,description:`Venda ${sale.sale_id}`})});
         if (!response.ok) throw new Error('Não foi possível criar o pedido de pagamento.');
@@ -42,6 +49,7 @@ export default function PaymentMethodPage() {
   }
   if (!loaded || owner !== user?.id) return <p role="status">Carregando venda...</p>;
   if (!session) return <section className="p-6"><p role="alert">{error || 'Finalize a compra primeiro.'}</p><button onClick={()=>router.push('/dashboard/checkout')}>Voltar ao checkout</button></section>;
+  if (previous) return <PendingSaleNotice previous={previous} pending={pending} error={error} onView={()=>router.push(`/pagamento/${encodeURIComponent(previous.id)}`)} onCancel={()=>router.push(`/pagamento/${encodeURIComponent(previous.id)}`)} />;
   const sale = session.sale;
   return <main className="min-h-screen bg-[#F4F4FF] p-6 text-[#0A0A3C]">
     <header className="flex justify-between items-center mb-5"><div><h1 className="text-2xl font-bold">Como o cliente vai pagar?</h1><p className="text-sm text-[#7A7A9C]">Venda {sale.sale_id} · {sale.totals.items_count} itens</p></div><div className="text-right"><p className="text-sm text-[#7A7A9C]">Total</p><strong className="text-2xl">{new Intl.NumberFormat('pt-BR',{style:'currency',currency:sale.currency}).format(sale.totals.total_cents/100)}</strong></div></header>
