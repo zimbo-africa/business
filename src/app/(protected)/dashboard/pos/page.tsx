@@ -18,6 +18,9 @@ export default function PosPage() {
   const { products, items, totalCents: total, error } = useCart();
 
   const [notice, setNotice] = useState("");
+  const stockLimitNames = items
+    .filter(({ product, quantity }) => quantity >= product.quantity)
+    .map(({ product }) => product.name);
 
   const filtered = products.filter((product) =>
     product.name
@@ -244,11 +247,6 @@ export default function PosPage() {
                       Remover
                     </Button>
                   </div>
-                  <div aria-live="polite">
-                    {quantity >= product.quantity && (
-                      <p className="pos-stock-badge">Limite de estoque atingido</p>
-                    )}
-                  </div>
                 </article>
               )
             )}
@@ -267,6 +265,14 @@ export default function PosPage() {
               {notice || error}
             </p>
           )}
+
+          <div aria-live="polite">
+            {stockLimitNames.length > 0 && (
+              <p className="pos-notice">
+                Limite de estoque atingido para {new Intl.ListFormat("pt-BR").format(stockLimitNames)}.
+              </p>
+            )}
+          </div>
 
           {/* Rodapé do carrinho */}
           <div className="pos-cart-footer">
