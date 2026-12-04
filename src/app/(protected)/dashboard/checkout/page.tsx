@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { finalizeCheckout, readCheckout, type CheckoutSession } from '@/lib/checkout';
 import { usePrivy } from '@privy-io/react-auth';
 
 import { useCart } from '@/hooks/use-cart';
@@ -14,15 +17,44 @@ function formatCurrency(value: number) {
 }
 
 export default function CheckoutPage() {
-  const { items, totalCents, error } = useCart();
+  const cart = useCart();
+  const { error } = cart;
+  const router = useRouter();
+  const [stored, setSession] = useState<CheckoutSession | null>(null);
+  const [owner, setOwner] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [failure, setFailure] = useState('');
+  const [showJson, setShowJson] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const busy = useRef(false);
+
 
   const { ready, authenticated, user } = usePrivy();
+  const session = authenticated && owner === user?.id ? stored : null;
+  const { items, totalCents } = session?.snapshot ?? cart;
 
   // Recupera os dados do negócio cadastrado no onboarding.
   const business =
     ready && authenticated && user?.id
       ? getCompletedBusinessProfile(user.id)
       : null;
+
+  useEffect(() => {
+    if (!ready || !authenticated || !user?.id) return;
+    try { setSession(readCheckout(user.id)); setOwner(user.id); setLoaded(true); }
+    catch { setFailure('Não foi possível recuperar a venda.'); }
+  }, [ready, authenticated, user?.id]);
+
+  function finalize() {
+    if (busy.current || !loaded || owner !== user?.id || !user?.id || !business || session || error) return;
+    busy.current = true;
+    try {
+      const saved = finalizeCheckout(user.id, cart, { name: business.businessName, document: business.cnpj ?? '', address: { street: business.street, number: business.number, city: business.city, state: business.state } }, business.currency);
+      setSession(saved);
+      router.push('/dashboard/checkout/pagamento');
+    } catch (cause) { setFailure(cause instanceof Error ? cause.message : 'Falha ao finalizar.'); }
+    finally { busy.current = false; }
+  }
 
   // Calcula a quantidade total de unidades.
   const totalItems = items.reduce(
@@ -67,12 +99,12 @@ export default function CheckoutPage() {
           </div>
 
           {/* Botão voltar ao carrinho */}
-          <Link
+          {!session && <Link
             href="/dashboard/pos"
             className="rounded-xl border border-[#DEDEF0] bg-white px-4 py-3 text-sm font-semibold text-[#1800FF] transition hover:bg-[#F8F8FF]"
           >
             Voltar ao carrinho
-          </Link>
+          </Link>}
         </header>
 
         {/* Conteúdo principal */}
@@ -224,18 +256,24 @@ export default function CheckoutPage() {
 
             </section>
 
-            {/* Botão finalizar compra - apenas visual */}
+            {failure && <p role="alert" className="text-sm text-red-600">{failure}</p>}
+            {/* Finalização da venda */}
             <button
               type="button"
-              className="w-full rounded-xl bg-[#1800FF] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#1200CC]"
+              disabled={!loaded || owner !== user?.id || !business || !items.length || !!error}
+              onClick={() => session ? router.push('/dashboard/checkout/pagamento') : finalize()}
+              className="disabled:opacity-50 w-full rounded-xl bg-[#1800FF] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#1200CC]"
             >
-              Finalizar compra
+              {session ? 'Escolher forma de pagamento' : 'Finalizar compra'}
             </button>
 
             {/* Botão visualizar JSON - apenas visual */}
             <button
               type="button"
-              className="w-full rounded-xl border border-[#DEDEF0] bg-white px-5 py-3 text-sm font-bold text-[#1800FF] transition hover:bg-[#F8F8FF]"
+              disabled={!session}
+              aria-expanded={showJson}
+              onClick={() => setShowJson(v => !v)}
+              className="disabled:opacity-50 w-full rounded-xl border border-[#DEDEF0] bg-white px-5 py-3 text-sm font-bold text-[#1800FF] transition hover:bg-[#F8F8FF]"
             >
               Ver JSON da venda
             </button>
@@ -243,6 +281,10 @@ export default function CheckoutPage() {
           </div>
 
         </div>
+        {session && showJson && <section className="mt-4 rounded-2xl border border-[#DEDEF0] bg-white p-4">
+          <div className="flex justify-between items-center mb-3"><h2 className="font-bold">JSON da venda</h2><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(JSON.stringify(session.sale, null, 2)); setCopied(true); } catch { setFailure('Não foi possível copiar o JSON.'); } }}>{copied ? 'Copiado' : 'Copiar JSON'}</button></div>
+          <pre tabIndex={0} className="overflow-auto rounded-xl bg-[#0A0A3C] p-4 text-white text-xs">{JSON.stringify(session.sale, null, 2)}</pre>
+        </section>}
       </div>
     </main>
   );
