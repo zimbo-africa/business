@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { usePrivy } from '@privy-io/react-auth';
 import { QRCodeSVG } from 'qrcode.react';
 
+import { ReceiptCheckout } from '@/components/dashboard/receipt-checkout';
 import { readCheckout, type CheckoutSession } from '@/lib/checkout';
 import type { Payment } from '@/types/payment';
 
@@ -476,6 +477,16 @@ export default function PaymentQrPage() {
                   ? 'Cancelando pagamento...'
                   : 'Cancelar pagamento'}
               </button>
+            )}
+
+            {user?.id && (isPending || payment.status === 'paid') && (
+              <ReceiptCheckout
+                key={payment.id}
+                userId={user.id}
+                sale={sale}
+                payment={payment}
+                onPayment={setPayment}
+              />
             )}
 
             {/* Voltar ao checkout */}
