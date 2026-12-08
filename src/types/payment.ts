@@ -8,6 +8,7 @@ export interface Payment {
   status: PaymentStatus;
   createdAt: string;
   expiresAt: string;
+  paidAt?: string;
 }
 
 export interface CreatePaymentInput {

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePrivy } from '@privy-io/react-auth';
 
+import { ReceiptCheckout } from '@/components/dashboard/receipt-checkout';
 import { useCart } from '@/hooks/use-cart';
 import { getCompletedBusinessProfile } from '@/store/business-onboarding.store';
 
@@ -224,13 +225,16 @@ export default function CheckoutPage() {
 
             </section>
 
-            {/* Botão finalizar compra - apenas visual */}
-            <button
-              type="button"
-              className="w-full rounded-xl bg-[#1800FF] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#1200CC]"
-            >
-              Finalizar compra
-            </button>
+            <ReceiptCheckout
+              business={business}
+              totalCents={totalCents}
+              items={items.map((item) => ({
+                name: item.product.name,
+                quantity: item.quantity,
+                unit_price_cents: item.product.priceCents,
+                total_cents: item.subtotalCents,
+              }))}
+            />
 
             {/* Botão visualizar JSON - apenas visual */}
             <button

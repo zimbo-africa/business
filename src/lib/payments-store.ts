@@ -39,7 +39,7 @@ export function getPayment(id: string): Payment | null {
     return null;
   }
 
-  if (Date.now() >= new Date(payment.expiresAt).getTime()) {
+  if (payment.status !== "paid" && Date.now() >= new Date(payment.expiresAt).getTime()) {
     payments.delete(id);
     return null;
   }
@@ -51,8 +51,21 @@ export function cleanExpiredPayments(): void {
   const now = Date.now();
 
   for (const [id, payment] of payments.entries()) {
-    if (now >= new Date(payment.expiresAt).getTime()) {
+    if (payment.status !== "paid" && now >= new Date(payment.expiresAt).getTime()) {
       payments.delete(id);
     }
   }
+}
+
+export function confirmMockPayment(id: string): Payment | null {
+  const payment = getPayment(id);
+  if (!payment || payment.status !== "pending") return payment;
+
+  const confirmed: Payment = {
+    ...payment,
+    status: "paid",
+    paidAt: new Date().toISOString(),
+  };
+  payments.set(id, confirmed);
+  return confirmed;
 }
