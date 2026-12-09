@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -57,14 +57,14 @@ const currencies = {
   EUR: 'Euro (EUR)',
 };
 
-const inputClass = 'mt-2 block w-full rounded-xl border border-[#CECEEC] bg-white px-3 py-3 text-base text-[#10104A] outline-none placeholder:text-[#7777A6] focus:border-[#0806FF] focus:ring-2 focus:ring-[#0806FF]/10 aria-invalid:border-red-600';
+const inputClass = 'mt-2 block w-full rounded-xl border border-[#CECEEC] bg-white px-3 text-base leading-6 text-[#10104A] outline-none placeholder:text-[#7777A6] focus:border-[#0806FF] focus:ring-2 focus:ring-[#0806FF]/10 aria-invalid:border-red-600';
 const steps = [
   { title: 'Identidade', description: 'Como seus clientes vão ver o seu negócio no app Zimbo.' },
   { title: 'Endereço e contato', description: 'Aparece no cupom e na tela de pagamento do cliente.' },
   { title: 'Revisão e salvar', description: 'Confira os dados do negócio antes de salvar.' },
 ] as const;
 
-const primaryButton = 'cursor-pointer rounded-xl bg-[#0806FF] px-5 py-3 font-semibold text-white hover:bg-[#0000AD] disabled:cursor-not-allowed disabled:bg-[#D9D8EE]';
+const primaryButton = 'cursor-pointer rounded-xl bg-[#0806FF] px-5 py-3 text-base font-semibold text-white hover:bg-[#0000AD] disabled:cursor-not-allowed disabled:bg-[#D9D8EE]';
 const secondaryButton = 'cursor-pointer rounded-xl border border-[#CECEEC] bg-white px-5 py-3 font-semibold text-[#0806FF]';
 
 function SettingsForm({ userId }: { userId: string }) {
@@ -127,7 +127,7 @@ function SettingsForm({ userId }: { userId: string }) {
       name,
       value: form[name] ?? '',
       required,
-      className: inputClass,
+      className: inputClass + (name === 'currency' ? ' h-[46px]' : ' h-[50px]'),
       onBlur: () => setTouched(current => ({ ...current, [name]: true })),
       'aria-invalid': !!error,
       'aria-describedby': error ? name + '-error' : helpId,
@@ -181,12 +181,12 @@ function SettingsForm({ userId }: { userId: string }) {
       </div>
       <header>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Passo {step} de 3 — {title}</h1>
-        <p className="mt-1 text-[#646493]">{description}</p>
+        <p className="mt-1 text-base text-[#646493]">{description}</p>
       </header>
 
       {step === 1 && (
         <div>
-          <LogoUploader value={form.logoUrl ?? ''} onChange={value => update('logoUrl', value)} />
+          <LogoUploader highlighted value={form.logoUrl ?? ''} onChange={value => update('logoUrl', value)} />
           <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2">{identityFields.map(renderField)}</div>
         </div>
       )}
@@ -239,16 +239,15 @@ export default function SettingsPage() {
   const { user } = usePrivy();
 
   return (
-    <div className="min-h-screen bg-[#F4F3FF] text-[#10104A]">
-      <div className="mx-auto max-w-2xl px-5 py-6 sm:px-8 sm:py-10">
-        <header className="mb-6">
+    <main className="min-w-0 flex-1 bg-[#F4F3FF] px-5 py-8 text-[#10104A] sm:px-8 lg:pt-[72px]">
+      <div className="mx-auto max-w-[608px]">
+        <header className="mb-6 text-sm leading-5">
           <Link href="/dashboard/pos" className="text-sm font-semibold text-[#0806FF] hover:underline">
             Voltar ao PDV
           </Link>
-
         </header>
         {user?.id ? <SettingsForm key={user.id} userId={user.id} /> : <p role="status">Carregando configurações...</p>}
       </div>
-    </div>
+    </main>
   );
 }
