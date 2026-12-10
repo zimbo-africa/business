@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getPayment } from "@/lib/payments-store";
+import { cancelPayment, getPayment } from "@/lib/payments-store";
 
 interface RouteParams {
   params: Promise<{
@@ -19,6 +19,24 @@ export async function GET(
   if (!payment) {
     return NextResponse.json(
       { error: "Payment not found or expired" },
+      { status: 404 }
+    );
+  }
+
+  return NextResponse.json(payment);
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: RouteParams
+) {
+  const { id } = await params;
+
+  const payment = cancelPayment(id);
+
+  if (!payment) {
+    return NextResponse.json(
+      { error: "Payment not found, expired or already processed" },
       { status: 404 }
     );
   }

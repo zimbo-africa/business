@@ -44,7 +44,7 @@ export default function PaymentMethodPage() {
         window.sessionStorage.setItem(key,id);
       }
       // Rota prevista no mockup RF-QR. A implementação da tela pertence à próxima task.
-      router.push(`/pagamento/${encodeURIComponent(id)}`);
+      router.push(`/dashboard/checkout/pagamento/${encodeURIComponent(id)}`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Falha no pagamento.'); busy.current=false; setPending(false); }
   }
   if (!loaded || owner !== user?.id) return <p role="status">Carregando venda...</p>;

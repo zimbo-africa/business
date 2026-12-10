@@ -19,6 +19,7 @@ export function createPayment(input: CreatePaymentInput): Payment {
 
   const payment: Payment = {
     id: `pay_${crypto.randomUUID()}`,
+    token: crypto.randomUUID(),
     amount: input.amount,
     currency: input.currency,
     description: input.description,
@@ -55,4 +56,21 @@ export function cleanExpiredPayments(): void {
       payments.delete(id);
     }
   }
+}
+
+export function cancelPayment(id: string): Payment | null {
+  const payment = getPayment(id);
+
+  if (!payment || payment.status !== "pending") {
+    return null;
+  }
+
+  const cancelledPayment: Payment = {
+    ...payment,
+    status: "cancelled",
+  };
+
+  payments.set(id, cancelledPayment);
+
+  return cancelledPayment;
 }
