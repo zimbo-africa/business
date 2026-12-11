@@ -93,7 +93,7 @@ export default function PosPage() {
   }
 
   return (
-    <>
+    <main className="pos-main">
       {/* Cabeçalho */}
       <header className="pos-header">
         <div>
@@ -302,6 +302,6 @@ export default function PosPage() {
           </div>
         </section>
       </div>
-    </>
+    </main>
   );
 }
