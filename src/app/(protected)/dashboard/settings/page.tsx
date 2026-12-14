@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { usePrivy } from '@privy-io/react-auth';
@@ -27,15 +26,14 @@ type FieldConfig = {
   required?: boolean;
   type?: 'email' | 'tel';
   inputMode?: 'numeric';
-  wide?: boolean;
 };
 
 const identityFields: FieldConfig[] = [
-  { name: 'businessName', label: 'Nome do negócio', placeholder: 'Padaria Estrela', required: true, wide: true },
-  { name: 'legalName', label: 'Razão social', placeholder: 'Estrela Alimentos LTDA', wide: true },
+  { name: 'businessName', label: 'Nome do negócio', placeholder: 'Padaria Estrela', required: true },
+  { name: 'legalName', label: 'Razão social', placeholder: 'Estrela Alimentos LTDA' },
   { name: 'cnpj', label: 'Documento (CNPJ)', placeholder: '12.345.678/0001-90', inputMode: 'numeric' },
   { name: 'category', label: 'Categoria', placeholder: 'Restaurante e padaria' },
-  { name: 'currency', label: 'Moeda da loja', required: true, wide: true },
+  { name: 'currency', label: 'Moeda da loja', required: true },
 ];
 
 const addressFields: FieldConfig[] = [
@@ -119,7 +117,7 @@ function SettingsForm({ userId }: { userId: string }) {
   }
 
   function renderField(field: FieldConfig) {
-    const { name, label, required, placeholder, wide, type, inputMode } = field;
+    const { name, label, required, placeholder, type, inputMode } = field;
     const error = touched[name] ? errors[name] : undefined;
     const helpId = name === 'currency' ? 'currency-help' : undefined;
     const props = {
@@ -134,7 +132,7 @@ function SettingsForm({ userId }: { userId: string }) {
     };
 
     return (
-      <div key={name} className={wide ? 'sm:col-span-2' : undefined}>
+      <div key={name} className="min-w-0">
         <label htmlFor={name} className="text-sm font-medium">
           {label}{required && ' *'}
         </label>
@@ -166,7 +164,13 @@ function SettingsForm({ userId }: { userId: string }) {
   const validStep = step === 1 ? identity.success : step === 2 ? address.success : identity.success && address.success;
 
   return (
-    <form noValidate onSubmit={submit} className="space-y-8">
+    <form noValidate onSubmit={submit} className="space-y-6">
+      <header className="pos-header">
+        <div>
+          <h1>Configurações</h1>
+          <p>Passo {step} de 3 — {title}</p>
+        </div>
+      </header>
       <div
         role="progressbar"
         aria-label="Etapas da configuração"
@@ -179,27 +183,25 @@ function SettingsForm({ userId }: { userId: string }) {
           <span key={number} className={`h-1.5 flex-1 rounded-full ${number <= step ? 'bg-[#0806FF]' : 'bg-[#D9D8EE]'}`} />
         ))}
       </div>
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Passo {step} de 3 — {title}</h1>
-        <p className="mt-1 text-base text-[#646493]">{description}</p>
-      </header>
+
+      <p className="text-sm text-[#646493]">{description}</p>
 
       {step === 1 && (
-        <div>
+        <div className="rounded-[14px] border border-[var(--pos-border)] bg-white p-4 sm:p-5">
           <LogoUploader highlighted value={form.logoUrl ?? ''} onChange={value => update('logoUrl', value)} />
           <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2">{identityFields.map(renderField)}</div>
         </div>
       )}
       {step === 2 && (
-        <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2">{addressFields.map(renderField)}</div>
+        <div className="grid gap-x-4 gap-y-6 sm:grid-cols-2 rounded-[14px] border border-[var(--pos-border)] bg-white p-4 sm:p-5">{addressFields.map(renderField)}</div>
       )}
       {step === 3 && (
-        <div className="space-y-5">
+        <div className="grid items-start gap-5 lg:grid-cols-2">
           {form.logoUrl && /^data:image\/(png|jpeg|webp);base64,/.test(form.logoUrl) && (
-            <Image src={form.logoUrl} alt={`Logo de ${form.businessName}`} width={72} height={72} unoptimized className="rounded-xl object-contain" />
+            <Image src={form.logoUrl} alt={`Logo de ${form.businessName}`} width={72} height={72} unoptimized className="rounded-xl object-contain lg:col-span-2" />
           )}
           {([1, 2] as const).map(number => (
-            <section key={number} className="rounded-xl border border-[#CECEEC] bg-white p-5">
+            <section key={number} className="rounded-[14px] border border-[var(--pos-border)] bg-white p-4 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-semibold">{steps[number - 1].title}</h2>
                 <button type="button" onClick={() => setStep(number)} aria-label={`Corrigir ${steps[number - 1].title.toLowerCase()}`} className={secondaryButton}>
@@ -239,15 +241,8 @@ export default function SettingsPage() {
   const { user } = usePrivy();
 
   return (
-    <main className="min-w-0 flex-1 bg-[#F4F3FF] px-5 py-8 text-[#10104A] sm:px-8 lg:pt-[72px]">
-      <div className="mx-auto max-w-[608px]">
-        <header className="mb-6 text-sm leading-5">
-          <Link href="/dashboard/pos" className="text-sm font-semibold text-[#0806FF] hover:underline">
-            Voltar ao PDV
-          </Link>
-        </header>
-        {user?.id ? <SettingsForm key={user.id} userId={user.id} /> : <p role="status">Carregando configurações...</p>}
-      </div>
+    <main className="pos-main">
+      {user?.id ? <SettingsForm key={user.id} userId={user.id} /> : <p role="status">Carregando configurações...</p>}
     </main>
   );
 }
