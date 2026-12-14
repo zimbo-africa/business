@@ -1,4 +1,4 @@
-import {
+﻿import {
   businessOnboardingSchema,
   addressSchema,
   businessOnboardingDraftSchema,
@@ -93,6 +93,15 @@ export function completeBusinessOnboarding(
   if (!data) {
     return false;
   }
+
+  return saveBusinessProfile(privyUserId, data);
+}
+
+export function saveBusinessProfile(
+  privyUserId: string,
+  data: BusinessOnboarding,
+): boolean {
+  if (!privyUserId) return false;
 
   const result = businessOnboardingSchema.safeParse(data);
 
