@@ -8,6 +8,7 @@ interface RouteParams {
   }>;
 }
 
+// Consulta o estado do pagamento.
 export async function GET(
   request: Request,
   { params }: RouteParams
@@ -18,7 +19,7 @@ export async function GET(
 
   if (!payment) {
     return NextResponse.json(
-      { error: "Payment not found or expired" },
+      { error: "Payment not found" },
       { status: 404 }
     );
   }
@@ -26,6 +27,7 @@ export async function GET(
   return NextResponse.json(payment);
 }
 
+// Cancela um pagamento pendente.
 export async function PATCH(
   request: Request,
   { params }: RouteParams
@@ -35,9 +37,21 @@ export async function PATCH(
   const payment = cancelPayment(id);
 
   if (!payment) {
+    const existingPayment = getPayment(id);
+
+    if (!existingPayment) {
+      return NextResponse.json(
+        { error: "Payment not found" },
+        { status: 404 }
+      );
+    }
+
     return NextResponse.json(
-      { error: "Payment not found, expired or already processed" },
-      { status: 404 }
+      {
+        error: "Payment cannot be cancelled",
+        status: existingPayment.status,
+      },
+      { status: 409 }
     );
   }
 

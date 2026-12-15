@@ -2,8 +2,6 @@ import { Payment, CreatePaymentInput } from "@/types/payment";
 
 const PAYMENT_EXPIRATION = 5 * 60 * 1000;
 
-// Mantém o armazenamento disponível entre recargas de módulos
-// durante o desenvolvimento.
 const globalForPayments = globalThis as typeof globalThis & {
   payments?: Map<string, Payment>;
 };
@@ -33,6 +31,24 @@ export function createPayment(input: CreatePaymentInput): Payment {
   return payment;
 }
 
+// Atualiza pagamentos pendentes que atingiram o vencimento.
+export function cleanExpiredPayments(): void {
+  const now = Date.now();
+
+  for (const [id, payment] of payments.entries()) {
+    if (
+      payment.status === "pending" &&
+      now >= new Date(payment.expiresAt).getTime()
+    ) {
+      payments.set(id, {
+        ...payment,
+        status: "expired",
+      });
+    }
+  }
+}
+
+// Recupera um pagamento e verifica sua expiração.
 export function getPayment(id: string): Payment | null {
   const payment = payments.get(id);
 
@@ -40,24 +56,24 @@ export function getPayment(id: string): Payment | null {
     return null;
   }
 
-  if (Date.now() >= new Date(payment.expiresAt).getTime()) {
-    payments.delete(id);
-    return null;
+  if (
+    payment.status === "pending" &&
+    Date.now() >= new Date(payment.expiresAt).getTime()
+  ) {
+    const expiredPayment: Payment = {
+      ...payment,
+      status: "expired",
+    };
+
+    payments.set(id, expiredPayment);
+
+    return expiredPayment;
   }
 
   return payment;
 }
 
-export function cleanExpiredPayments(): void {
-  const now = Date.now();
-
-  for (const [id, payment] of payments.entries()) {
-    if (now >= new Date(payment.expiresAt).getTime()) {
-      payments.delete(id);
-    }
-  }
-}
-
+// Cancela somente pagamentos pendentes.
 export function cancelPayment(id: string): Payment | null {
   const payment = getPayment(id);
 

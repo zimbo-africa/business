@@ -23,6 +23,7 @@ export default function PaymentQrPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [isReconnecting, setIsReconnecting] = useState(false);
 
   const [currentTime, setCurrentTime] = useState(() => Date.now());
 
@@ -87,60 +88,89 @@ export default function PaymentQrPage() {
 
   // Consulta o pagamento na API.
   const loadPayment = useCallback(async () => {
-    if (requestInProgress.current) return;
+  if (requestInProgress.current) return 'retry' as const;
 
-    requestInProgress.current = true;
+  requestInProgress.current = true;
 
-    try {
-      const response = await fetch(
-        `/api/payments/${encodeURIComponent(paymentId)}`,
-        { cache: 'no-store' }
-      );
+  try {
+    const response = await fetch(
+      `/api/payments/${encodeURIComponent(paymentId)}`,
+      { cache: 'no-store' }
+    );
 
-      if (response.status === 404) {
-        setError('O pagamento expirou ou não está mais disponível.');
-        setLoading(false);
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error('Não foi possível consultar o pagamento.');
-      }
-
-      const data: Payment = await response.json();
-
-      if (!data.token) {
-        throw new Error('O pagamento não possui um token válido.');
-      }
-
-      setPayment(data);
-      setError('');
+    // O pagamento não existe mais.
+    if (response.status === 404) {
+      setError('O pagamento não está mais disponível.');
+      setIsReconnecting(false);
       setLoading(false);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Erro ao consultar pagamento.'
-      );
 
-      setLoading(false);
-    } finally {
-      requestInProgress.current = false;
+      return 'not-found' as const;
     }
-  }, [paymentId]);
+
+    if (!response.ok) {
+      throw new Error('Não foi possível consultar o pagamento.');
+    }
+
+    const data: Payment = await response.json();
+
+    if (!data.token) {
+      throw new Error('O pagamento não possui um token válido.');
+    }
+
+    // Atualiza o pagamento com os dados mais recentes da API.
+    setPayment(data);
+
+    // A conexão foi restabelecida.
+    setIsReconnecting(false);
+    setError('');
+    setLoading(false);
+
+    return 'success' as const;
+
+  } catch {
+    // Erro temporário de comunicação.
+    // Mantém os dados anteriores na tela.
+    setIsReconnecting(true);
+    setLoading(false);
+
+    return 'retry' as const;
+
+  } finally {
+    requestInProgress.current = false;
+  }
+}, [paymentId]);
 
   // Consulta imediatamente e atualiza a cada três segundos.
   useEffect(() => {
-    if (!session) return;
+  if (!session) return;
 
-    void loadPayment();
+  let active = true;
+  let timeout: number | undefined;
 
-    const interval = window.setInterval(() => {
-      void loadPayment();
-    }, 3000);
+  async function pollPayment() {
+    const result = await loadPayment();
 
-    return () => window.clearInterval(interval);
-  }, [session, loadPayment]);
+    if (!active) return;
+
+    // Interrompe as consultas se o pagamento não existir.
+    if (result === 'not-found') return;
+
+    // Aguarda 2 segundos após cada consulta antes de consultar novamente.
+    timeout = window.setTimeout(() => {
+      void pollPayment();
+    }, 2000);
+  }
+
+  void pollPayment();
+
+  return () => {
+    active = false;
+
+    if (timeout !== undefined) {
+      window.clearTimeout(timeout);
+    }
+  };
+}, [session, loadPayment]);
 
   // Atualiza o relógio para manter a contagem regressiva.
   useEffect(() => {
@@ -170,8 +200,7 @@ export default function PaymentQrPage() {
   const isPending =
     payment?.status === 'pending' && remainingTime > 0;
 
-  const isExpired =
-    payment?.status === 'pending' && remainingTime === 0;
+  const isExpired = payment?.status === 'expired' || (payment?.status === 'pending' && remainingTime === 0);
 
   // Cancela o pagamento pela API.
   async function handleCancel() {
@@ -215,11 +244,13 @@ export default function PaymentQrPage() {
   }
 
   // Carregamento inicial.
-  if (!ready || loading) {
+  if (!ready || loading || (!payment && isReconnecting)) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F4F4FF]">
         <p className="text-sm font-medium text-[#7A7A9C]">
-          Carregando pagamento...
+          {isReconnecting
+            ? 'Reconectando ao servidor...'
+            : 'Carregando pagamento...'}
         </p>
       </main>
     );
@@ -259,7 +290,9 @@ export default function PaymentQrPage() {
     token: payment.token,
   });
 
-  const paymentStatus = isPending
+  const paymentStatus = isReconnecting
+  ? 'Reconectando…'
+  : isPending
     ? 'Aguardando pagamento'
     : payment.status === 'paid'
       ? 'Pagamento confirmado'
@@ -402,9 +435,26 @@ export default function PaymentQrPage() {
             </div>
 
             {/* Informação de atualização */}
-            <div className="rounded-xl bg-[#E9E9FF] p-4 text-sm text-[#292970]">
-              Esta tela atualiza sozinha quando o pagamento for
-              confirmado. Não precisa recarregar.
+            <div
+              className={`rounded-xl p-4 text-sm ${
+                isReconnecting
+                  ? 'bg-[#FFF2D6] text-[#A66A00]'
+                  : 'bg-[#E9E9FF] text-[#292970]'
+              }`}
+              role="status"
+              aria-live="polite"
+            >
+              {isReconnecting ? (
+                <span>
+                  Reconectando ao servidor... Tentaremos novamente
+                  automaticamente.
+                </span>
+              ) : (
+                <span>
+                  Esta tela atualiza automaticamente a cada 2 segundos.
+                  Não precisa recarregar.
+                </span>
+              )}
             </div>
 
             {/* Mensagens de erro */}
