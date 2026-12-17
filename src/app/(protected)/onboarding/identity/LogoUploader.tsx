@@ -7,11 +7,13 @@ import { resizeImage } from '@/lib/image';
 import FormFieldError from './FormFieldError';
 
 type LogoUploaderProps = {
+  highlighted?: boolean;
   value: string;
   onChange: (value: string) => void;
 };
 
 export default function LogoUploader({
+  highlighted = false,
   value,
   onChange,
 }: LogoUploaderProps) {
@@ -51,7 +53,7 @@ export default function LogoUploader({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="flex h-[84px] w-[84px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[20px] border-2 border-dashed border-[#B9B9DF] bg-white text-xs text-[#7777A6] transition hover:border-[#0806FF]"
+        className={`flex h-[84px] w-[84px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[20px] border-2 border-dashed bg-white text-xs text-[#7777A6] transition hover:border-[#0806FF] ${highlighted ? 'border-[#0806FF]' : 'border-[#B9B9DF]'}`}
         aria-label="Selecionar logo do negócio"
       >
         {value ? (
