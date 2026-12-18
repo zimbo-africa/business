@@ -49,6 +49,16 @@ test('adds and combines products, calculates exact cent totals, preserves stock'
   assert.equal(products[0].quantity, 3);
 }));
 
+test('incrementing the first item preserves cart order across reloads', () => fixture(({ store, catalog }) => {
+  store.add('a');
+  store.add('b');
+  const updated = store.add('a');
+  const reloaded = createCartStore(catalog).refresh();
+  for (const { items } of [updated, reloaded]) {
+    assert.deepEqual(items.map(item => [item.productId, item.quantity]), [['a', 2], ['b', 1]]);
+  }
+}));
+
 test('rejects nonexistent products, zero stock and invalid or excessive quantities atomically', () => fixture(({ store, data }) => {
   store.add('a');
   const before = data.get(CART_STORAGE_KEY);
