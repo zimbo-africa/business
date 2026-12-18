@@ -4,7 +4,7 @@ import { usePrivy } from '@privy-io/react-auth';
 import { useRouter } from 'next/navigation';
 import { readCheckout, type CheckoutSession } from '@/lib/checkout';
 import type { Payment } from '@/types/payment';
-import { findPendingSale } from '@/lib/pending-sale';
+import { cancelPendingSale, findPendingSale, paymentPath } from '@/lib/pending-sale';
 import { PendingSaleNotice } from '@/components/checkout/pending-sale-notice';
 
 const methods = [['Z','Zimbo'],['CC','Cartão de crédito'],['PX','PIX'],['DB','Débito'],['$','Dinheiro']];
@@ -21,8 +21,16 @@ export default function PaymentMethodPage() {
   const [previous,setPrevious] = useState<Payment|null>(null);
   useEffect(() => {
     if (!ready || !authenticated || !user?.id) return;
-    try { setSession(readCheckout(user.id)); } catch { setError('Não foi possível recuperar a venda.'); }
-    setOwner(user.id); setLoaded(true);
+    let disposed = false;
+    const userId = user.id;
+    async function load() {
+      await Promise.resolve();
+      if (disposed) return;
+      try { setSession(readCheckout(userId)); } catch { setError('Não foi possível recuperar a venda.'); }
+      setOwner(userId); setLoaded(true);
+    }
+    void load();
+    return () => { disposed = true; };
   },[ready,authenticated,user?.id]);
   async function pay() {
     if (!session || !user?.id || busy.current) return;
@@ -31,6 +39,13 @@ export default function PaymentMethodPage() {
       const sale = session.sale;
       const key = `business:payment:v1:${user.id}:${sale.sale_id}`;
       const active = await findPendingSale(window.sessionStorage, user.id);
+      // A consulta pode encerrar e remover o checkout de um pagamento antigo.
+      // Revalide a compra no carrinho antes de criar outro pedido.
+      const currentCheckout = readCheckout(user.id);
+      if (!currentCheckout || currentCheckout.sale.sale_id !== sale.sale_id) {
+        router.replace('/dashboard/pos');
+        return;
+      }
       if (active && active.id !== window.sessionStorage.getItem(key)) {
         setPrevious(active); busy.current=false; setPending(false); return;
       }
@@ -44,12 +59,22 @@ export default function PaymentMethodPage() {
         window.sessionStorage.setItem(key,id);
       }
       // Rota prevista no mockup RF-QR. A implementação da tela pertence à próxima task.
-      router.push(`/dashboard/checkout/pagamento/${encodeURIComponent(id)}`);
+      router.push(paymentPath(id));
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Falha no pagamento.'); busy.current=false; setPending(false); }
+  }
+  async function cancelPrevious() {
+    if (!previous || !user?.id || busy.current) return;
+    busy.current = true; setPending(true); setError('');
+    try {
+      await cancelPendingSale(window.sessionStorage, user.id, previous.id);
+      router.replace('/dashboard/pos');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível cancelar o pagamento anterior.');
+    } finally { busy.current = false; setPending(false); }
   }
   if (!loaded || owner !== user?.id) return <p role="status">Carregando venda...</p>;
   if (!session) return <section className="p-6"><p role="alert">{error || 'Finalize a compra primeiro.'}</p><button onClick={()=>router.push('/dashboard/checkout')}>Voltar ao checkout</button></section>;
-  if (previous) return <PendingSaleNotice previous={previous} pending={pending} error={error} onView={()=>router.push(`/pagamento/${encodeURIComponent(previous.id)}`)} onCancel={()=>router.push(`/pagamento/${encodeURIComponent(previous.id)}`)} />;
+  if (previous) return <PendingSaleNotice previous={previous} pending={pending} error={error} onView={()=>router.push(paymentPath(previous.id))} onCancel={()=>void cancelPrevious()} />;
   const sale = session.sale;
   return <main className="min-h-screen bg-[#F4F4FF] p-6 text-[#0A0A3C]">
     <header className="flex justify-between items-center mb-5"><div><h1 className="text-2xl font-bold">Como o cliente vai pagar?</h1><p className="text-sm text-[#7A7A9C]">Venda {sale.sale_id} · {sale.totals.items_count} itens</p></div><div className="text-right"><p className="text-sm text-[#7A7A9C]">Total</p><strong className="text-2xl">{new Intl.NumberFormat('pt-BR',{style:'currency',currency:sale.currency}).format(sale.totals.total_cents/100)}</strong></div></header>

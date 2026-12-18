@@ -12,7 +12,7 @@ export function validateProductFields(
   const name = normalizeProductName(fields.name);
   if (!name) errors.name = 'Informe o nome do produto.';
   else if (hasDuplicateProductName(products, name, editingId)) {
-    errors.name = 'Já existe um produto com esse nome.';
+    errors.name = 'Já existe um produto com este nome.';
   }
 
   let priceCents = 0;
