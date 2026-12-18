@@ -450,70 +450,95 @@ export default function PaymentQrPage() {
 
   if (isPaid) {
   return (
-    <main className="min-h-screen bg-[#F4F4FF] p-6 text-[#0A0A3C]">
-      <section className="mx-auto max-w-3xl rounded-2xl bg-white p-8 shadow-sm">
-        <div className="text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-600">
+    <main className="min-h-screen bg-[#F4F4FF] px-4 py-12 text-[#0A0A3C]">
+      <section className="mx-auto w-full max-w-[560px]">
+
+        {/* Cabeçalho de sucesso */}
+        <header className="text-center">
+          <div className="mx-auto flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[#16A34A] text-5xl font-bold text-white">
             ✓
           </div>
 
-          <h1 className="mt-4 text-2xl font-bold">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight">
             Pagamento concluído por {payment.payerName || 'Cliente'}
           </h1>
 
-          <p className="mt-2 text-sm text-[#7A7A9C]">
-            {formattedPaidAt}
+          <p className="mt-3 text-sm text-[#85859B]">
+            {payment.payerName
+              ? `@${payment.payerName.replace(/\s+/g, '').toLowerCase()} · `
+              : ''}
+            {formattedAmount} · hoje às{' '}
+            {payment.paidAt
+              ? new Intl.DateTimeFormat('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }).format(new Date(payment.paidAt))
+              : '--:--'}{' '}
+            · transação {payment.id}
           </p>
 
-          <p className="mt-6 text-3xl font-bold text-green-600">
-            {formattedAmount}
-          </p>
-        </div>
+          <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#166534]">
+            <span>●</span>
+            Pago via Zimbo
+          </div>
+        </header>
 
-        <div className="mt-8 border-t border-gray-200 pt-6">
-          <h2 className="text-lg font-bold">Itens da venda</h2>
+        {/* Itens da venda */}
+        <section className="mt-14 rounded-2xl border border-[#E1E1F0] bg-white px-5 py-5">
+          <div className="grid grid-cols-[1fr_70px_90px] items-center border-b border-[#E5E5E5] pb-3 text-xs font-medium text-[#85859B]">
+            <span>Item</span>
+            <span className="text-center">Qtd.</span>
+            <span className="text-right">Total</span>
+          </div>
 
-          <div className="mt-4 space-y-3">
+          <div>
             {sale.items.map((item, index) => (
               <div
                 key={`${item.name}-${index}`}
-                className="flex justify-between gap-4 text-sm"
+                className="grid grid-cols-[1fr_70px_90px] items-center border-b border-[#E5E5E5] py-3 text-sm last:border-b-0"
               >
-                <div>
-                  <p className="font-medium">{item.name}</p>
-                  <p className="text-[#7A7A9C]">
-                    Quantidade: {item.quantity}
-                  </p>
-                </div>
+                <span className="pr-2 font-medium">
+                  {item.name}
+                </span>
 
-                <p className="font-semibold">
+                <span className="text-center">
+                  {item.quantity}
+                </span>
+
+                <span className="text-right">
                   {new Intl.NumberFormat('pt-BR', {
                     style: 'currency',
                     currency: sale.currency,
                   }).format(item.total_cents / 100)}
-                </p>
+                </span>
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        {/* Ações */}
+        <div className="mt-4 flex justify-center gap-3">
           <button
             type="button"
             onClick={handleEmitReceipt}
-            className="flex-1 rounded-xl bg-[#0300FF] px-6 py-3 font-bold text-white"
+            className="rounded-xl bg-[#0300FF] px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-800"
           >
-            Emitir cupom
+            Emitir cupom (PDF)
           </button>
 
           <button
             type="button"
             onClick={handleNewSale}
-            className="flex-1 rounded-xl border border-[#0300FF] px-6 py-3 font-bold text-[#0300FF]"
+            className="rounded-xl border border-[#E1E1F0] bg-white px-6 py-3 text-sm font-bold text-[#0300FF] transition hover:bg-[#F8F8FF]"
           >
             Nova venda
           </button>
         </div>
+
+        {/* Rodapé */}
+        <p className="mt-4 text-center text-xs text-[#85859B]">
+          "Nova venda" limpa o carrinho e baixa o estoque dos itens vendidos.
+        </p>
       </section>
     </main>
   );
