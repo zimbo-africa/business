@@ -5,8 +5,13 @@ import { useParams, useRouter } from 'next/navigation';
 import { usePrivy } from '@privy-io/react-auth';
 import { QRCodeSVG } from 'qrcode.react';
 
+import { jsPDF } from 'jspdf';
+
 import { readCheckout, type CheckoutSession } from '@/lib/checkout';
 import type { Payment } from '@/types/payment';
+
+import { clearCheckout } from '@/lib/checkout';
+import { cartStore } from '@/lib/cart-store';
 
 const PAYMENT_DURATION = 5 * 60;
 
@@ -202,6 +207,23 @@ export default function PaymentQrPage() {
 
   const isExpired = payment?.status === 'expired' || (payment?.status === 'pending' && remainingTime === 0);
 
+  function handleNewSale() {
+  if (!user?.id || !session) return;
+
+  // Remove a sessão da venda anterior.
+  clearCheckout(user.id);
+
+  // Limpa o carrinho.
+  cartStore.clear();
+
+  // Remove a associação com o pagamento anterior.
+  window.sessionStorage.removeItem(
+    `business:payment:v1:${user.id}:${session.sale.sale_id}`
+  );
+
+  router.push('/dashboard/pos');
+}
+
   // Cancela o pagamento pela API.
   async function handleCancel() {
     if (!payment || !isPending || cancelling) return;
@@ -242,6 +264,111 @@ export default function PaymentQrPage() {
       remainingSeconds
     ).padStart(2, '0')}`;
   }
+
+  function handleEmitReceipt() {
+
+  if (!payment) return;
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: [80, 250],
+  });
+
+  const margin = 5;
+  const pageWidth = 80;
+  let y = 10;
+
+  const centerText = (text: string, size = 9) => {
+    doc.setFontSize(size);
+    doc.text(text, pageWidth / 2, y, { align: 'center' });
+    y += 5;
+  };
+
+  const leftText = (text: string, size = 9) => {
+    doc.setFontSize(size);
+    const lines = doc.splitTextToSize(text, pageWidth - margin * 2);
+    doc.text(lines, margin, y);
+    y += lines.length * 4 + 1;
+  };
+
+  const separator = () => {
+    y += 2;
+    doc.setLineWidth(0.2);
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 5;
+  };
+
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: sale.currency,
+    }).format(value / 100);
+
+  doc.setFont('helvetica', 'bold');
+
+  centerText(businessInitials, 16);
+  centerText(sale.merchant.name, 11);
+
+  doc.setFont('helvetica', 'normal');
+  leftText(`Documento: ${sale.merchant.document}`);
+  leftText(
+    `Endereco: ${sale.merchant.address.street}, ${sale.merchant.address.number}`
+  );
+  leftText(
+    `${sale.merchant.address.city} - ${sale.merchant.address.state}`
+  );
+
+  separator();
+
+  doc.setFont('helvetica', 'bold');
+  centerText('COMPROVANTE DE VENDA', 11);
+
+  doc.setFont('helvetica', 'normal');
+  leftText(`Venda: ${sale.sale_id}`);
+  leftText(`Data: ${formattedPaidAt}`);
+
+  separator();
+
+  doc.setFont('helvetica', 'bold');
+  leftText('PRODUTOS');
+
+  doc.setFont('helvetica', 'normal');
+
+  sale.items.forEach((item) => {
+    leftText(item.name);
+    leftText(
+      `${item.quantity} x ${formatCurrency(item.unit_price_cents)}`
+    );
+    leftText(`Total: ${formatCurrency(item.total_cents)}`);
+    y += 2;
+  });
+
+  separator();
+
+  doc.setFont('helvetica', 'normal');
+  leftText(`Total de itens: ${sale.totals.items_count}`);
+  leftText(`Subtotal: ${formatCurrency(sale.totals.subtotal_cents)}`);
+
+  doc.setFont('helvetica', 'bold');
+  leftText(`TOTAL: ${formatCurrency(sale.totals.total_cents)}`);
+
+  separator();
+
+  doc.setFont('helvetica', 'normal');
+  leftText('Forma de pagamento: Zimbo');
+  leftText(`Pagador: ${payment.payerName || 'Nao informado'}`);
+  leftText(`ID transacao: ${payment.id}`);
+
+  separator();
+
+  doc.setFont('helvetica', 'bold');
+  centerText('SEM VALOR FISCAL');
+  doc.setFont('helvetica', 'normal');
+  centerText('Obrigado pela preferencia!');
+
+  doc.save(`comprovante-${sale.sale_id}.pdf`);
+}
 
   // Carregamento inicial.
   if (!ready || loading || (!payment && isReconnecting)) {
@@ -285,6 +412,15 @@ export default function PaymentQrPage() {
 
   const sale = session.sale;
 
+  const isPaid = payment.status === 'paid';
+
+  const formattedPaidAt = payment.paidAt
+    ? new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'medium',
+      }).format(new Date(payment.paidAt))
+    : 'Horário não informado';
+
   const qrCodePayload = JSON.stringify({
     paymentId: payment.id,
     token: payment.token,
@@ -311,6 +447,77 @@ export default function PaymentQrPage() {
     .trim()
     .slice(0, 2)
     .toUpperCase();
+
+  if (isPaid) {
+  return (
+    <main className="min-h-screen bg-[#F4F4FF] p-6 text-[#0A0A3C]">
+      <section className="mx-auto max-w-3xl rounded-2xl bg-white p-8 shadow-sm">
+        <div className="text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-600">
+            ✓
+          </div>
+
+          <h1 className="mt-4 text-2xl font-bold">
+            Pagamento concluído por {payment.payerName || 'Cliente'}
+          </h1>
+
+          <p className="mt-2 text-sm text-[#7A7A9C]">
+            {formattedPaidAt}
+          </p>
+
+          <p className="mt-6 text-3xl font-bold text-green-600">
+            {formattedAmount}
+          </p>
+        </div>
+
+        <div className="mt-8 border-t border-gray-200 pt-6">
+          <h2 className="text-lg font-bold">Itens da venda</h2>
+
+          <div className="mt-4 space-y-3">
+            {sale.items.map((item, index) => (
+              <div
+                key={`${item.name}-${index}`}
+                className="flex justify-between gap-4 text-sm"
+              >
+                <div>
+                  <p className="font-medium">{item.name}</p>
+                  <p className="text-[#7A7A9C]">
+                    Quantidade: {item.quantity}
+                  </p>
+                </div>
+
+                <p className="font-semibold">
+                  {new Intl.NumberFormat('pt-BR', {
+                    style: 'currency',
+                    currency: sale.currency,
+                  }).format(item.total_cents / 100)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <button
+            type="button"
+            onClick={handleEmitReceipt}
+            className="flex-1 rounded-xl bg-[#0300FF] px-6 py-3 font-bold text-white"
+          >
+            Emitir cupom
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNewSale}
+            className="flex-1 rounded-xl border border-[#0300FF] px-6 py-3 font-bold text-[#0300FF]"
+          >
+            Nova venda
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}
 
   return (
     <main className="min-h-screen bg-[#F4F4FF] p-6 text-[#0A0A3C]">

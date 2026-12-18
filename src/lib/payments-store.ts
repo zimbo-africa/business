@@ -90,3 +90,32 @@ export function cancelPayment(id: string): Payment | null {
 
   return cancelledPayment;
 }
+
+// Confirma um pagamento pendente.
+export function confirmPayment(
+  id: string,
+  payerName: string
+): Payment | null {
+  const payment = getPayment(id);
+
+  if (!payment || payment.status !== "pending") {
+    return null;
+  }
+
+  const normalizedName = payerName.trim();
+
+  if (!normalizedName) {
+    throw new TypeError("Payer name is required.");
+  }
+
+  const confirmedPayment: Payment = {
+    ...payment,
+    status: "paid",
+    payerName: normalizedName,
+    paidAt: new Date().toISOString(),
+  };
+
+  payments.set(id, confirmedPayment);
+
+  return confirmedPayment;
+}
