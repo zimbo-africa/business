@@ -6,11 +6,17 @@ import { Button, Input } from "@heroui/react";
 import { Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { PendingSaleGuard } from "@/components/checkout/pending-sale-guard";
+
 import { useCart } from "@/hooks/use-cart";
 import { cartStore } from "@/lib/cart-store";
 import { formatMoney as money } from "@/lib/money";
 
 export default function PosPage() {
+  return <PendingSaleGuard><PosContent /></PendingSaleGuard>;
+}
+
+function PosContent() {
   const router = useRouter();
 
   const [query, setQuery] = useState("");
