@@ -537,7 +537,7 @@ export default function PaymentQrPage() {
 
         {/* Rodapé */}
         <p className="mt-4 text-center text-xs text-[#85859B]">
-          "Nova venda" limpa o carrinho e baixa o estoque dos itens vendidos.
+          Nova venda limpa o carrinho e baixa o estoque dos itens vendidos.
         </p>
       </section>
     </main>
