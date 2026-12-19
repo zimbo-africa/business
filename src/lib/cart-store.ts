@@ -112,7 +112,9 @@ export function createCartStore(catalog: Pick<typeof productStore, 'list'> = pro
         const previous = entries.find(entry => entry.productId === productId);
         const combined = (previous?.quantity ?? 0) + quantity;
         assertStock(products, productId, combined);
-        return [...entries.filter(entry => entry.productId !== productId), { productId, quantity: combined }];
+        if (previous) previous.quantity = combined;
+        else entries.push({ productId, quantity });
+        return entries;
       });
     },
     setQuantity(productId: string, quantity: number) {
