@@ -90,3 +90,16 @@ export function cancelPayment(id: string): Payment | null {
 
   return cancelledPayment;
 }
+
+export function confirmMockPayment(id: string): Payment | null {
+  const payment = getPayment(id);
+  if (!payment || payment.status !== "pending") return null;
+
+  const confirmed: Payment = {
+    ...payment,
+    status: "paid",
+    paidAt: new Date().toISOString(),
+  };
+  payments.set(id, confirmed);
+  return confirmed;
+}
