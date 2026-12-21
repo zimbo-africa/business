@@ -6,11 +6,17 @@ import { Button, Input } from "@heroui/react";
 import { Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { PendingSaleGuard } from "@/components/checkout/pending-sale-guard";
+
 import { useCart } from "@/hooks/use-cart";
 import { cartStore } from "@/lib/cart-store";
 import { formatMoney as money } from "@/lib/money";
 
 export default function PosPage() {
+  return <PendingSaleGuard><PosContent /></PendingSaleGuard>;
+}
+
+function PosContent() {
   const router = useRouter();
 
   const [query, setQuery] = useState("");
@@ -18,7 +24,9 @@ export default function PosPage() {
   const { products, items, totalCents: total, error } = useCart();
 
   const [notice, setNotice] = useState("");
-  const [checkout, setCheckout] = useState(false);
+  const stockLimitNames = items
+    .filter(({ product, quantity }) => quantity >= product.quantity)
+    .map(({ product }) => product.name);
 
   const filtered = products.filter((product) =>
     product.name
@@ -37,7 +45,6 @@ export default function PosPage() {
     try {
       action();
       setNotice("");
-      setCheckout(false);
     } catch (cause) {
       setNotice(
         cause instanceof Error
@@ -65,15 +72,13 @@ export default function PosPage() {
     try {
       const current = cartStore.refresh();
 
-      setCheckout(current.items.length > 0);
+      if (current.items.length === 0) {
+        setNotice("Adicione um produto com estoque ao carrinho.");
+        return;
+      }
 
-      setNotice(
-        current.items.length
-          ? ""
-          : "Adicione um produto com estoque ao carrinho."
-      );
+      router.push("/dashboard/checkout");
     } catch (cause) {
-      setCheckout(false);
 
       setNotice(
         cause instanceof Error
@@ -83,12 +88,18 @@ export default function PosPage() {
     }
   }
 
+  function clearCart() {
+    if (window.confirm("Limpar o carrinho? Todos os itens serão removidos.")) {
+      perform(() => cartStore.clear());
+    }
+  }
+
   function remove(id: string) {
     perform(() => cartStore.remove(id));
   }
 
   return (
-    <>
+    <main className="pos-main">
       {/* Cabeçalho */}
       <header className="pos-header">
         <div>
@@ -261,20 +272,13 @@ export default function PosPage() {
             </p>
           )}
 
-          {checkout && (
-            <div className="pos-checkout-message" role="status">
-              <strong>Resumo da venda: {money(total)}</strong>
-
-              <p>
-                Checkout demonstrativo. A integração com pagamentos
-                ainda não está disponível.
+          <div aria-live="polite">
+            {stockLimitNames.length > 0 && (
+              <p className="pos-notice">
+                Limite de estoque atingido para {new Intl.ListFormat("pt-BR").format(stockLimitNames)}.
               </p>
-
-              <Button onPress={() => setCheckout(false)}>
-                Voltar à venda
-              </Button>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Rodapé do carrinho */}
           <div className="pos-cart-footer">
@@ -289,7 +293,7 @@ export default function PosPage() {
             <Button
               className="pos-checkout"
               isDisabled={!items.length}
-              onPress={() => router.push("/dashboard/checkout")}
+              onPress={startCheckout}
             >
               Ir para o checkout
             </Button>
@@ -297,13 +301,13 @@ export default function PosPage() {
             <Button
               className="pos-clear"
               isDisabled={!items.length}
-              onPress={() => perform(() => cartStore.clear())}
+              onPress={clearCart}
             >
               Limpar carrinho
             </Button>
           </div>
         </section>
       </div>
-    </>
+    </main>
   );
 }
