@@ -1,0 +1,164 @@
+.sidebar:global(.pos-sidebar) {
+  --pos-primary: #0300ff;
+  --pos-border: #e1e1f0;
+  --pos-muted: #7a7a9c;
+  box-sizing: border-box;
+  width: 208px;
+  gap: 4px;
+  padding: 18px 14px;
+  border-right: 1px solid var(--pos-border);
+  background: #fff;
+  color: #34345a;
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.sidebar :global(.pos-brand) {
+  gap: 8px;
+  margin: 0;
+  padding: 0 8px 14px;
+  color: var(--pos-primary);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sidebar :global(.pos-brand) strong {
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+
+.sidebar :global(.pos-logo) {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--pos-primary);
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.sidebar :global(.pos-brand-caption) {
+  color: var(--pos-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sidebar:global(.pos-sidebar) nav {
+  gap: 4px;
+}
+
+.sidebar :global(.pos-nav-link) {
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: #34345a;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.sidebar :global(.pos-nav-link) svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: currentColor;
+  opacity: 0.7;
+}
+
+.sidebar :global(.pos-nav-link:hover) {
+  background: #f4f4ff;
+}
+
+.sidebar :global(.pos-nav-link.is-active) {
+  background: #e8e8ff;
+  color: var(--pos-primary);
+  font-weight: 700;
+}
+
+.sidebar :global(.pos-nav-link.is-active) svg {
+  color: currentColor;
+}
+
+.sidebar :global(.pos-account) {
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--pos-border);
+  border-radius: 10px;
+}
+
+.sidebar :global(.pos-avatar) {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #fde68a;
+  color: #78350f;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.sidebar :global(.pos-account) > div {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.sidebar :global(.pos-account) strong {
+  display: block;
+  color: #0a0a3c;
+  font-size: 13px;
+}
+
+.sidebar :global(.pos-account) a {
+  display: inline;
+  margin: 0;
+  color: var(--pos-muted);
+  font-size: 12px;
+}
+
+.sidebar:global(.pos-sidebar) a:focus-visible {
+  outline: 2px solid var(--pos-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 850px) {
+  .sidebar:global(.pos-sidebar) {
+    width: 100%;
+    gap: 0;
+    padding: 16px 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--pos-border);
+  }
+
+  .sidebar :global(.pos-brand) {
+    margin: 0 0 16px;
+    padding: 0;
+  }
+
+  .sidebar:global(.pos-sidebar) nav {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+  }
+
+  .sidebar :global(.pos-nav-link) {
+    gap: 7px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .sidebar :global(.pos-account) {
+    display: none;
+  }
+}
+
+@media (max-width: 650px) {
+  .sidebar :global(.pos-nav-link) {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  .sidebar :global(.pos-nav-link) svg {
+    width: 17px;
+    height: 17px;
+  }
+}
