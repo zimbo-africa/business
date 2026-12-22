@@ -9,6 +9,7 @@ import {
   ReceiptText,
   Settings,
 } from "lucide-react";
+import styles from "./sidebar.module.css";
 
 const navigation = [
   {
@@ -52,7 +53,7 @@ function ActiveNavigation() {
 
 export function Sidebar() {
   return (
-    <aside className="pos-sidebar">
+    <aside className={`pos-sidebar ${styles.sidebar}`}>
       <Link
         href="/dashboard/pos"
         className="pos-brand"
