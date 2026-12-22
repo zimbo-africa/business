@@ -20,6 +20,11 @@ export function readCheckout(userId: string): CheckoutSession | null {
   const raw = window.sessionStorage.getItem(key(userId));
   return raw ? JSON.parse(raw) as CheckoutSession : null;
 }
+
+export function clearCheckout(userId: string): void {
+  window.sessionStorage.removeItem(key(userId));
+}
+
 export function finalizeCheckout(userId: string, snapshot: CartSnapshot, merchant: SaleMerchant, currency: string): CheckoutSession {
   const existing = readCheckout(userId);
   if (existing) return existing;
