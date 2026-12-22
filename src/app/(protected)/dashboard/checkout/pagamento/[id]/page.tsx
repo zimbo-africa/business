@@ -5,9 +5,14 @@ import { useParams, useRouter } from 'next/navigation';
 import { usePrivy } from '@privy-io/react-auth';
 import { QRCodeSVG } from 'qrcode.react';
 
+import { jsPDF } from 'jspdf';
 import { ReceiptCheckout } from '@/components/dashboard/receipt-checkout';
+
 import { readCheckout, type CheckoutSession } from '@/lib/checkout';
 import type { Payment } from '@/types/payment';
+
+import { clearCheckout } from '@/lib/checkout';
+import { cartStore } from '@/lib/cart-store';
 
 const PAYMENT_DURATION = 5 * 60;
 
@@ -203,6 +208,23 @@ export default function PaymentQrPage() {
 
   const isExpired = payment?.status === 'expired' || (payment?.status === 'pending' && remainingTime === 0);
 
+  function handleNewSale() {
+  if (!user?.id || !session) return;
+
+  // Remove a sessão da venda anterior.
+  clearCheckout(user.id);
+
+  // Limpa o carrinho.
+  cartStore.clear();
+
+  // Remove a associação com o pagamento anterior.
+  window.sessionStorage.removeItem(
+    `business:payment:v1:${user.id}:${session.sale.sale_id}`
+  );
+
+  router.push('/dashboard/pos');
+}
+
   // Cancela o pagamento pela API.
   async function handleCancel() {
     if (!payment || !isPending || cancelling) return;
@@ -243,6 +265,111 @@ export default function PaymentQrPage() {
       remainingSeconds
     ).padStart(2, '0')}`;
   }
+
+  function handleEmitReceipt() {
+
+  if (!payment) return;
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: [80, 250],
+  });
+
+  const margin = 5;
+  const pageWidth = 80;
+  let y = 10;
+
+  const centerText = (text: string, size = 9) => {
+    doc.setFontSize(size);
+    doc.text(text, pageWidth / 2, y, { align: 'center' });
+    y += 5;
+  };
+
+  const leftText = (text: string, size = 9) => {
+    doc.setFontSize(size);
+    const lines = doc.splitTextToSize(text, pageWidth - margin * 2);
+    doc.text(lines, margin, y);
+    y += lines.length * 4 + 1;
+  };
+
+  const separator = () => {
+    y += 2;
+    doc.setLineWidth(0.2);
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 5;
+  };
+
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: sale.currency,
+    }).format(value / 100);
+
+  doc.setFont('helvetica', 'bold');
+
+  centerText(businessInitials, 16);
+  centerText(sale.merchant.name, 11);
+
+  doc.setFont('helvetica', 'normal');
+  leftText(`Documento: ${sale.merchant.document}`);
+  leftText(
+    `Endereco: ${sale.merchant.address.street}, ${sale.merchant.address.number}`
+  );
+  leftText(
+    `${sale.merchant.address.city} - ${sale.merchant.address.state}`
+  );
+
+  separator();
+
+  doc.setFont('helvetica', 'bold');
+  centerText('COMPROVANTE DE VENDA', 11);
+
+  doc.setFont('helvetica', 'normal');
+  leftText(`Venda: ${sale.sale_id}`);
+  leftText(`Data: ${formattedPaidAt}`);
+
+  separator();
+
+  doc.setFont('helvetica', 'bold');
+  leftText('PRODUTOS');
+
+  doc.setFont('helvetica', 'normal');
+
+  sale.items.forEach((item) => {
+    leftText(item.name);
+    leftText(
+      `${item.quantity} x ${formatCurrency(item.unit_price_cents)}`
+    );
+    leftText(`Total: ${formatCurrency(item.total_cents)}`);
+    y += 2;
+  });
+
+  separator();
+
+  doc.setFont('helvetica', 'normal');
+  leftText(`Total de itens: ${sale.totals.items_count}`);
+  leftText(`Subtotal: ${formatCurrency(sale.totals.subtotal_cents)}`);
+
+  doc.setFont('helvetica', 'bold');
+  leftText(`TOTAL: ${formatCurrency(sale.totals.total_cents)}`);
+
+  separator();
+
+  doc.setFont('helvetica', 'normal');
+  leftText('Forma de pagamento: Zimbo');
+  leftText(`Pagador: ${payment.payerName || 'Nao informado'}`);
+  leftText(`ID transacao: ${payment.id}`);
+
+  separator();
+
+  doc.setFont('helvetica', 'bold');
+  centerText('SEM VALOR FISCAL');
+  doc.setFont('helvetica', 'normal');
+  centerText('Obrigado pela preferencia!');
+
+  doc.save(`comprovante-${sale.sale_id}.pdf`);
+}
 
   // Carregamento inicial.
   if (!ready || loading || (!payment && isReconnecting)) {
@@ -286,6 +413,15 @@ export default function PaymentQrPage() {
 
   const sale = session.sale;
 
+  const isPaid = payment.status === 'paid';
+
+  const formattedPaidAt = payment.paidAt
+    ? new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'medium',
+      }).format(new Date(payment.paidAt))
+    : 'Horário não informado';
+
   const qrCodePayload = JSON.stringify({
     paymentId: payment.id,
     token: payment.token,
@@ -312,6 +448,102 @@ export default function PaymentQrPage() {
     .trim()
     .slice(0, 2)
     .toUpperCase();
+
+  if (isPaid) {
+  return (
+    <main className="min-h-screen bg-[#F4F4FF] px-4 py-12 text-[#0A0A3C]">
+      <section className="mx-auto w-full max-w-[560px]">
+
+        {/* Cabeçalho de sucesso */}
+        <header className="text-center">
+          <div className="mx-auto flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[#16A34A] text-5xl font-bold text-white">
+            ✓
+          </div>
+
+          <h1 className="mt-4 text-2xl font-bold tracking-tight">
+            Pagamento concluído por {payment.payerName || 'Cliente'}
+          </h1>
+
+          <p className="mt-3 text-sm text-[#85859B]">
+            {payment.payerName
+              ? `@${payment.payerName.replace(/\s+/g, '').toLowerCase()} · `
+              : ''}
+            {formattedAmount} · hoje às{' '}
+            {payment.paidAt
+              ? new Intl.DateTimeFormat('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }).format(new Date(payment.paidAt))
+              : '--:--'}{' '}
+            · transação {payment.id}
+          </p>
+
+          <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#166534]">
+            <span>●</span>
+            Pago via Zimbo
+          </div>
+        </header>
+
+        {/* Itens da venda */}
+        <section className="mt-14 rounded-2xl border border-[#E1E1F0] bg-white px-5 py-5">
+          <div className="grid grid-cols-[1fr_70px_90px] items-center border-b border-[#E5E5E5] pb-3 text-xs font-medium text-[#85859B]">
+            <span>Item</span>
+            <span className="text-center">Qtd.</span>
+            <span className="text-right">Total</span>
+          </div>
+
+          <div>
+            {sale.items.map((item, index) => (
+              <div
+                key={`${item.name}-${index}`}
+                className="grid grid-cols-[1fr_70px_90px] items-center border-b border-[#E5E5E5] py-3 text-sm last:border-b-0"
+              >
+                <span className="pr-2 font-medium">
+                  {item.name}
+                </span>
+
+                <span className="text-center">
+                  {item.quantity}
+                </span>
+
+                <span className="text-right">
+                  {new Intl.NumberFormat('pt-BR', {
+                    style: 'currency',
+                    currency: sale.currency,
+                  }).format(item.total_cents / 100)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Ações */}
+        <div className="mt-4 flex justify-center gap-3">
+          <button
+            type="button"
+            onClick={handleEmitReceipt}
+            className="rounded-xl bg-[#0300FF] px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-800"
+          >
+            Emitir cupom (PDF)
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNewSale}
+            className="rounded-xl border border-[#E1E1F0] bg-white px-6 py-3 text-sm font-bold text-[#0300FF] transition hover:bg-[#F8F8FF]"
+          >
+            Nova venda
+          </button>
+        </div>
+
+        {/* Rodapé */}
+        <p className="mt-4 text-center text-xs text-[#85859B]">
+          Nova venda limpa o carrinho e baixa o estoque dos itens vendidos.
+        </p>
+      </section>
+    </main>
+  );
+}
 
   return (
     <main className="min-h-screen bg-[#F4F4FF] p-6 text-[#0A0A3C]">
