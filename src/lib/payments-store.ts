@@ -73,12 +73,50 @@ export function getPayment(id: string): Payment | null {
   return payment;
 }
 
-// Cancela somente pagamentos pendentes.
+// Marca um pagamento como pago.
+export function payPayment(id: string): Payment | null {
+  const payment = getPayment(id);
+
+  if (!payment) {
+    return null;
+  }
+
+  // Idempotência: se já estiver pago, retorna sem modificar.
+  if (payment.status === "paid") {
+    return payment;
+  }
+
+  // Só permite pagar pagamentos pendentes.
+  if (payment.status !== "pending") {
+    throw new Error("INVALID_PAYMENT_TRANSITION");
+  }
+
+  const updatedPayment: Payment = {
+    ...payment,
+    status: "paid",
+  };
+
+  payments.set(id, updatedPayment);
+
+  return updatedPayment;
+}
+
+// Cancela um pagamento.
 export function cancelPayment(id: string): Payment | null {
   const payment = getPayment(id);
 
-  if (!payment || payment.status !== "pending") {
+  if (!payment) {
     return null;
+  }
+
+  // Idempotência: se já estiver cancelado, retorna sem modificar.
+  if (payment.status === "cancelled") {
+    return payment;
+  }
+
+  // Só permite cancelar pagamentos pendentes.
+  if (payment.status !== "pending") {
+    throw new Error("INVALID_PAYMENT_TRANSITION");
   }
 
   const cancelledPayment: Payment = {
@@ -91,7 +129,7 @@ export function cancelPayment(id: string): Payment | null {
   return cancelledPayment;
 }
 
-// Confirma um pagamento pendente.
+// Confirma um pagamento pendente registrando o nome do pagador.
 export function confirmPayment(
   id: string,
   payerName: string
@@ -120,16 +158,21 @@ export function confirmPayment(
   return confirmedPayment;
 }
 
+// Confirma um pagamento simulado.
 export function confirmMockPayment(id: string): Payment | null {
   const payment = getPayment(id);
-  if (!payment || payment.status !== "pending") return null;
+
+  if (!payment || payment.status !== "pending") {
+    return null;
+  }
 
   const confirmed: Payment = {
     ...payment,
     status: "paid",
     paidAt: new Date().toISOString(),
   };
+
   payments.set(id, confirmed);
+
   return confirmed;
 }
-
