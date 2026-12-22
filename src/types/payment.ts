@@ -10,6 +10,7 @@ export interface Payment {
   createdAt: string;
   expiresAt: string;
   paidAt?: string;
+  payerName?: string;
 }
 
 export interface CreatePaymentInput {
