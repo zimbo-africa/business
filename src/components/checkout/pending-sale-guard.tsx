@@ -7,6 +7,18 @@ import { Button } from '@heroui/react';
 import { cancelPendingSale, findPendingSale, paymentPath } from '@/lib/pending-sale';
 import type { Payment } from '@/types/payment';
 import { PendingSaleNotice } from './pending-sale-notice';
+import { completeSale, recoverSaleCompletion } from '@/lib/sale-completion';
+import { cartStore } from '@/lib/cart-store';
+import { refreshProducts } from '@/hooks/use-products';
+
+async function finishPaidSale(owner: string, payment: Payment) {
+  if (typeof payment.description !== 'string' || !payment.description.startsWith('Venda ')) {
+    throw new Error('Não foi possível identificar a venda do pagamento confirmado.');
+  }
+  await completeSale(owner, payment.description.slice(6), payment.id);
+  cartStore.refresh();
+  refreshProducts();
+}
 
 export function PendingSaleGuard({ children }: { children: ReactNode }) {
   const { ready, authenticated, user } = usePrivy();
@@ -25,10 +37,14 @@ export function PendingSaleGuard({ children }: { children: ReactNode }) {
       if (busy.current && !force) return;
       const version = ++generation.current;
       try {
-        const previous = await findPendingSale(window.sessionStorage, userId!);
+        if (await recoverSaleCompletion(userId!)) {
+          cartStore.refresh();
+          refreshProducts();
+        }
+        const previous = await findPendingSale(window.sessionStorage, userId!, fetch, payment => finishPaidSale(userId!, payment));
         if (!disposed && version === generation.current) setState({ owner: userId!, previous, error: '' });
-      } catch {
-        if (!disposed && version === generation.current) setState({ owner: userId!, previous: null, error: 'Não foi possível verificar a venda anterior. Tente novamente antes de iniciar outra venda.' });
+      } catch (cause) {
+        if (!disposed && version === generation.current) setState({ owner: userId!, previous: null, error: cause instanceof Error ? cause.message : 'Não foi possível verificar a venda anterior. Tente novamente antes de iniciar outra venda.' });
       }
     }
     void check(true);
@@ -43,8 +59,8 @@ export function PendingSaleGuard({ children }: { children: ReactNode }) {
     const previous = state.previous;
     busy.current = true; const version = ++generation.current; setPending(true);
     try {
-      await cancelPendingSale(window.sessionStorage, owner, previous.id);
-      const remaining = await findPendingSale(window.sessionStorage, owner);
+      await cancelPendingSale(window.sessionStorage, owner, previous.id, fetch, payment => finishPaidSale(owner, payment));
+      const remaining = await findPendingSale(window.sessionStorage, owner, fetch, payment => finishPaidSale(owner, payment));
       if (version === generation.current) setState({ owner, previous: remaining, error: '' });
     } catch (cause) {
       if (version === generation.current) setState({ owner, previous, error: cause instanceof Error ? cause.message : 'Não foi possível cancelar o pagamento anterior.' });
