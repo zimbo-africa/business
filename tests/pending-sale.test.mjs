@@ -72,3 +72,33 @@ test('invalid lookup status fails closed',async()=>{
   await assert.rejects(findPendingSale(s,'user',request('unknown')));
   assert.equal(s.getItem(key),'pay_1');
 });
+
+test('paid sale is completed before T29 releases its checkout', async () => {
+  const s=storage([[key,'pay_1'],[checkoutKey,frozen]]);
+  let completed=false;
+  await findPendingSale(s,'user',request('paid'),async payment=>{
+    assert.equal(payment.id,'pay_1');
+    assert.equal(s.getItem(checkoutKey),frozen);
+    completed=true;
+  });
+  assert.equal(completed,true); assert.equal(s.getItem(checkoutKey),null);
+});
+test('failed paid-sale completion preserves references for retry', async () => {
+  const s=storage([[key,'pay_1'],[checkoutKey,frozen]]);
+  await assert.rejects(findPendingSale(s,'user',request('paid'),async()=>{throw Error('storage failure')}));
+  assert.equal(s.getItem(key),'pay_1'); assert.equal(s.getItem(checkoutKey),frozen);
+});
+test('payment completed while cancelling is finalized before releasing checkout', async () => {
+  const s=storage([[key,'pay_1'],[checkoutKey,frozen]]);
+  let completed=false;
+  await cancelPendingSale(s,'user','pay_1',async(url,options)=>options.method==='PATCH'?new Response(null,{status:404}):request('paid')(),async()=>{
+    assert.equal(s.getItem(checkoutKey),frozen); completed=true;
+  });
+  assert.equal(completed,true); assert.equal(s.getItem(checkoutKey),null);
+});
+test('expired status from the current API releases references without completing a sale', async () => {
+  const s=storage([[key,'pay_1'],[checkoutKey,frozen],['business:cart:v1','cart']]);
+  assert.equal(await findPendingSale(s,'user',request('expired'),async()=>{throw Error('must not complete')}),null);
+  assert.equal(s.getItem(key),null);assert.equal(s.getItem(checkoutKey),null);
+  assert.equal(s.getItem('business:cart:v1'),'cart');
+});

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { productStore } from '@/lib/product-store';
+import { productStore, PRODUCTS_STORAGE_KEY, SALE_COMPLETION_KEY } from '@/lib/product-store';
 import type { Product, ProductInput } from '@/lib/products';
 
 // Gerenciamento das atualizações dos produtos
@@ -8,11 +8,25 @@ let cachedProducts: Product[] | null = null;
 
 const listeners = new Set<() => void>();
 
+function onStorage(event: StorageEvent) {
+  if (event.key !== null && event.key !== PRODUCTS_STORAGE_KEY && event.key !== SALE_COMPLETION_KEY) return;
+  try {
+    if (window.localStorage.getItem(SALE_COMPLETION_KEY) === null) notifyProductsChanged();
+  } catch {
+    // Keep the last validated catalog until storage can be read again.
+  }
+}
+
 function subscribe(callback: () => void) {
   listeners.add(callback);
+  if (listeners.size === 1 && typeof window !== 'undefined') {
+    cachedProducts = null;
+    window.addEventListener('storage', onStorage);
+  }
 
   return () => {
     listeners.delete(callback);
+    if (!listeners.size && typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
   };
 }
 
@@ -35,6 +49,8 @@ function notifyProductsChanged() {
 
   listeners.forEach(listener => listener());
 }
+
+export { notifyProductsChanged as refreshProducts };
 
 export function useProducts() {
   const products = useSyncExternalStore(

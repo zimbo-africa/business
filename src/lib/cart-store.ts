@@ -1,5 +1,5 @@
 import { getStorageItem, setStorageItem } from './storage';
-import { productStore } from './product-store';
+import { productStore, assertNoSaleCompletion } from './product-store';
 import type { Product } from './products';
 
 export const CART_STORAGE_KEY = 'business:cart:v1';
@@ -68,6 +68,7 @@ export function createCartStore(catalog: Pick<typeof productStore, 'list'> = pro
   }
 
   function save(next: CartSnapshot) {
+    assertNoSaleCompletion();
     if (typeof window === 'undefined' || !setStorageItem(CART_STORAGE_KEY, entriesOf(next))) {
       throw new Error('Não foi possível salvar o carrinho neste navegador.');
     }
@@ -101,6 +102,7 @@ export function createCartStore(catalog: Pick<typeof productStore, 'list'> = pro
     },
     refresh() {
       if (typeof window === 'undefined') return EMPTY_CART;
+      assertNoSaleCompletion();
       const { raw, next } = read();
       // Persist repairs so deleted products and reduced stock do not reappear on reload.
       if (JSON.stringify(raw) !== JSON.stringify(entriesOf(next))) return save(next);

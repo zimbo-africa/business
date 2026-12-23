@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { CART_STORAGE_KEY, cartStore } from '@/lib/cart-store';
-import { PRODUCTS_STORAGE_KEY } from '@/lib/product-store';
+import { PRODUCTS_STORAGE_KEY, SALE_COMPLETION_KEY } from '@/lib/product-store';
 
 export function useCart() {
   const snapshot = useSyncExternalStore(cartStore.subscribe, cartStore.getSnapshot, cartStore.getServerSnapshot);
@@ -18,7 +18,7 @@ export function useCart() {
       }
     }
     function onStorage(event: StorageEvent) {
-      if (event.key === null || event.key === CART_STORAGE_KEY || event.key === PRODUCTS_STORAGE_KEY) refresh();
+      if (event.key === null || event.key === CART_STORAGE_KEY || event.key === PRODUCTS_STORAGE_KEY || event.key === SALE_COMPLETION_KEY) refresh();
     }
     refresh();
     window.addEventListener('storage', onStorage);

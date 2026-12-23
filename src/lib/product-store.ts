@@ -3,6 +3,19 @@ import { hasDuplicateProductName, parseProductInput, parseProducts } from './pro
 import type { Product, ProductInput } from './products';
 
 export const PRODUCTS_STORAGE_KEY = 'business:products:v1';
+export const SALE_COMPLETION_KEY = 'business:sale-completion:v1';
+
+// Keep catalog/cart mutations out of an unfinished local sale transaction.
+export function assertNoSaleCompletion(): void {
+  if (typeof window === 'undefined') return;
+  let pending: string | null;
+  try { pending = window.localStorage.getItem(SALE_COMPLETION_KEY); } catch {
+    throw new Error('Não foi possível salvar alterações neste navegador.');
+  }
+  if (pending !== null) {
+    throw new Error('Há uma venda com gravação pendente. Volte ao PDV para concluir antes de alterar produtos ou carrinho.');
+  }
+}
 
 /**
  * Browser-only store. Reads validate persisted data before allowing mutations.
@@ -14,6 +27,7 @@ export function createProductStore() {
   }
 
   function save(products: Product[]): void {
+    assertNoSaleCompletion();
     if (!setStorageItem(PRODUCTS_STORAGE_KEY, products)) {
       throw new Error('Não foi possível salvar os produtos neste navegador.');
     }

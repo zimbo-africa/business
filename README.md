@@ -118,3 +118,13 @@ O fluxo mantém o passo de identidade existente e continua em `/onboarding/addre
 - Persistência local neste navegador, conforme o escopo do protótipo; não há envio para servidor nem consulta automática de CEP.
 
 Execute `npm test` para os testes de máscaras, validação e armazenamento (Node 22.13+). Os testes cobrem também separação entre usuários, preservação do rascunho, confirmação explícita do perfil e falha ao gravar.
+
+## T31 — Conclusão da venda, estoque e histórico
+
+Na tela paga da T28, **Nova venda** confirma o pagamento na API mock, baixa o estoque, registra a venda e limpa o carrinho comprado. A mesma venda é processada uma única vez. O retorno direto ao PDV também conclui pagamentos pagos antes de liberar a sessão anterior.
+
+`src/lib/sale-completion.ts` exporta `completeSale(userId, saleId, paymentId)`, `recoverSaleCompletion(userId)` e `listCompletedSales(userId)`. O histórico fica em `business:sales:v1:<userId>`, com valores em centavos, preços da venda original e pagamento `paid`/`zimbo`, sem armazenar seu token. A persistência continua local ao navegador.
+
+Um registro temporário permite retomar falhas de gravação sem baixar estoque duas vezes. Durante a conclusão pendente, edições no catálogo/carrinho são bloqueadas; a conclusão atualiza os caches das interfaces. Veja o comportamento, os limites e o roteiro de teste em [docs/T31-verificacao.md](docs/T31-verificacao.md).
+
+A área de pagamento concluído segue a tela 8 do mockup fornecido: tipografia, cores, espaçamentos, tabela e botões. Os estilos de `src/components/checkout/sale-completed.css` ficam limitados a essa área; os dados continuam vindo da venda e do pagamento.

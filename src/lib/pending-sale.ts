@@ -17,7 +17,7 @@ function releasePayment(storage: PaymentStorage, userId: string, key: string) {
   storage.removeItem(key);
 }
 
-export async function findPendingSale(storage: PaymentStorage, userId: string, request: typeof fetch = fetch): Promise<Payment | null> {
+export async function findPendingSale(storage: PaymentStorage, userId: string, request: typeof fetch = fetch, onPaid?: (payment: Payment) => Promise<void>): Promise<Payment | null> {
   const prefix = prefixFor(userId);
   const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key): key is string => !!key && key.startsWith(prefix));
   for (const key of keys) {
@@ -27,16 +27,17 @@ export async function findPendingSale(storage: PaymentStorage, userId: string, r
     if (response.status === 404) { releasePayment(storage, userId, key); continue; }
     if (!response.ok) throw new Error('Não foi possível verificar o pagamento anterior.');
     const payment: Payment = await response.json();
-    if (payment.id !== id || !['pending', 'paid', 'failed', 'cancelled'].includes(payment.status)) {
+    if (payment.id !== id || !['pending', 'paid', 'failed', 'cancelled', 'expired'].includes(payment.status)) {
       throw new Error('A consulta retornou um pagamento inválido.');
     }
     if (payment.status === 'pending') return payment;
+    if (payment.status === 'paid') await onPaid?.(payment);
     releasePayment(storage, userId, key);
   }
   return null;
 }
 
-export async function cancelPendingSale(storage: PaymentStorage, userId: string, id: string, request: typeof fetch = fetch): Promise<void> {
+export async function cancelPendingSale(storage: PaymentStorage, userId: string, id: string, request: typeof fetch = fetch, onPaid?: (payment: Payment) => Promise<void>): Promise<void> {
   const prefix = prefixFor(userId);
   const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i))
     .filter((key): key is string => !!key && key.startsWith(prefix) && storage.getItem(key) === id);
@@ -48,9 +49,10 @@ export async function cancelPendingSale(storage: PaymentStorage, userId: string,
     if (current.status !== 404) {
       if (!current.ok) throw new Error('Não foi possível verificar o pagamento anterior.');
       const payment: Payment = await current.json();
-      if (payment.id !== id || !['paid', 'failed', 'cancelled'].includes(payment.status)) {
+      if (payment.id !== id || !['paid', 'failed', 'cancelled', 'expired'].includes(payment.status)) {
         throw new Error('Não foi possível cancelar o pagamento anterior.');
       }
+      if (payment.status === 'paid') await onPaid?.(payment);
     }
   } else {
     if (!response.ok) throw new Error('Não foi possível cancelar o pagamento anterior.');
