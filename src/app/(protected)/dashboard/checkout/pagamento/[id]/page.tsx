@@ -29,6 +29,7 @@ export default function PaymentQrPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [simulating, setSimulating] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
 
   const [currentTime, setCurrentTime] = useState(() => Date.now());
@@ -124,7 +125,11 @@ export default function PaymentQrPage() {
     }
 
     // Atualiza o pagamento com os dados mais recentes da API.
-    setPayment(data);
+    setPayment(previous =>
+      previous?.id === data.id && previous.status !== 'pending' && data.status === 'pending'
+        ? previous
+        : data
+    );
 
     // A conexão foi restabelecida.
     setIsReconnecting(false);
@@ -227,7 +232,7 @@ export default function PaymentQrPage() {
 
   // Cancela o pagamento pela API.
   async function handleCancel() {
-    if (!payment || !isPending || cancelling) return;
+    if (!payment || !isPending || cancelling || simulating) return;
 
     setCancelling(true);
     setError('');
@@ -702,7 +707,7 @@ export default function PaymentQrPage() {
               <button
                 type="button"
                 onClick={handleCancel}
-                disabled={cancelling}
+                disabled={cancelling || simulating}
                 className="w-fit rounded-xl border border-[#F0B9B9] bg-white px-5 py-3 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {cancelling
@@ -718,6 +723,8 @@ export default function PaymentQrPage() {
                 sale={sale}
                 payment={payment}
                 onPayment={setPayment}
+                cancelling={cancelling}
+                onSimulating={setSimulating}
               />
             )}
 
